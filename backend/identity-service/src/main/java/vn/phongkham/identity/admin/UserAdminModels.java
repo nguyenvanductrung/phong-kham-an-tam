@@ -14,6 +14,8 @@ public final class UserAdminModels {
                                     @NotBlank @Size(min=12,max=128) String password,
                                     @NotEmpty List<@NotBlank String> roles) {}
     public record RolesRequest(@NotEmpty List<@NotBlank String> roles) {}
+    public record PatientRoleRemediationRequest(@NotEmpty List<@NotBlank String> expectedRoles,
+                                                @NotEmpty List<@NotBlank String> staffRoles) {}
     public record StatusRequest(@NotBlank String status) {}
     public record UserResponse(String id,String email,String fullName,String status,List<String> roles,Instant createdAt) {}
 }

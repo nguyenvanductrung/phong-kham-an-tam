@@ -17,4 +17,14 @@ data/
 .vscode/
 .DS_Store
 Thumbs.db
+tmp/
+.playwright-cli/
+*.tmp
+*.temp
+*.bak
+*.orig
+*.swp
+*~
+desktop.ini
+
 

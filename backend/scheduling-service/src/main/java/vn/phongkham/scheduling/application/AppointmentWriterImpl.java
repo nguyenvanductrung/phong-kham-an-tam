@@ -141,10 +141,19 @@ public class AppointmentWriterImpl implements AppointmentWriter {
     }
 
     @Transactional(readOnly=true)
-    public List<SchedulingModels.AppointmentResponse> list(Instant from, Instant to, UUID doctorId, UUID patientId, UUID actorId, Set<String> roles) {
+    public List<SchedulingModels.AppointmentResponse> list(Instant from, Instant to, UUID doctorId, UUID patientId, UUID actorId, Set<String> roles,String requestedScope) {
         if(to.isBefore(from) || Duration.between(from,to).toDays()>31) throw new ApiException(HttpStatus.BAD_REQUEST,"INVALID_DATE_RANGE","Khoảng thời gian tối đa là 31 ngày.");
-        if(roles.contains("DOCTOR")) doctorId=actorId;
-        if(roles.contains("PATIENT") && patientId==null) throw new ApiException(HttpStatus.FORBIDDEN,"FORBIDDEN","Không tìm thấy hồ sơ bệnh nhân liên kết.");
+        if(roles.contains("PATIENT")){
+            if(patientId==null)throw new ApiException(HttpStatus.FORBIDDEN,"FORBIDDEN","Không tìm thấy hồ sơ bệnh nhân liên kết.");
+            doctorId=null;
+        }else{
+            boolean clinicCapability=roles.stream().anyMatch(Set.of("RECEPTIONIST","ASSISTANT","CLINIC_MANAGER","SUPER_ADMIN")::contains);
+            String scope=requestedScope==null?(clinicCapability?"clinic":"mine"):requestedScope;
+            if(!Set.of("mine","clinic").contains(scope))throw new ApiException(HttpStatus.BAD_REQUEST,"INVALID_APPOINTMENT_SCOPE","Phạm vi xem lịch không hợp lệ.");
+            if("clinic".equals(scope)&&!clinicCapability)throw new ApiException(HttpStatus.FORBIDDEN,"FORBIDDEN","Tài khoản này chỉ được xem lịch được phân công.");
+            if("mine".equals(scope)&&!roles.contains("DOCTOR"))throw new ApiException(HttpStatus.FORBIDDEN,"FORBIDDEN","Phạm vi lịch cá nhân chỉ dành cho bác sĩ.");
+            if("mine".equals(scope))doctorId=actorId;
+        }
 
         return dao.listAppointments(databaseTime(from), databaseTime(to), doctorId, doctorId, patientId, patientId);
     }
@@ -154,7 +163,8 @@ public class AppointmentWriterImpl implements AppointmentWriter {
         if (!roles.stream().anyMatch(Set.of("PATIENT", "DOCTOR", "RECEPTIONIST", "ASSISTANT", "CLINIC_MANAGER", "SUPER_ADMIN")::contains))
             throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Bạn không có quyền xem lịch hẹn của hồ sơ này.");
         int limit = Math.max(1, Math.min(requestedLimit, 200));
-        UUID doctorFilter = roles.contains("DOCTOR") ? actorId : null;
+        boolean clinicCapability=roles.stream().anyMatch(Set.of("RECEPTIONIST","ASSISTANT","CLINIC_MANAGER","SUPER_ADMIN")::contains);
+        UUID doctorFilter = roles.contains("DOCTOR")&&!clinicCapability ? actorId : null;
 
         return dao.listHistory(patientId, doctorFilter, doctorFilter, limit);
     }
@@ -165,7 +175,8 @@ public class AppointmentWriterImpl implements AppointmentWriter {
     @Transactional(readOnly=true)
     public SchedulingModels.AppointmentResponse getForActor(UUID id, UUID actorId, Set<String> roles) {
         SchedulingModels.AppointmentResponse appointment=find(id);
-        if(roles.contains("DOCTOR") && !appointment.doctorId().equals(actorId))
+        boolean clinicCapability=roles.stream().anyMatch(Set.of("RECEPTIONIST","ASSISTANT","CLINIC_MANAGER","SUPER_ADMIN")::contains);
+        if(roles.contains("DOCTOR") && !clinicCapability && !appointment.doctorId().equals(actorId))
             throw new ApiException(HttpStatus.FORBIDDEN,"FORBIDDEN","Bạn không có quyền xem lịch này.");
         if(!roles.stream().anyMatch(Set.of("PATIENT","DOCTOR","RECEPTIONIST","ASSISTANT","CLINIC_MANAGER","SUPER_ADMIN")::contains))
             throw new ApiException(HttpStatus.FORBIDDEN,"FORBIDDEN","Bạn không có quyền xem lịch này.");

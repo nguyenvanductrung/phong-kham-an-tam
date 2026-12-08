@@ -407,7 +407,42 @@ export interface paths {
                 };
             };
         };
-        put?: never;
+        /**
+         * Transfer the existing patient link to a separately verified PATIENT account (manager only)
+         * @description Compare-and-set operation; intended for reviewed legacy-account remediation and records both account IDs in the patient audit trail.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        expectedUserId: string;
+                        /** Format: uuid */
+                        newUserId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Link transferred, or already points to the requested new account */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AccountLink"];
+                    };
+                };
+                409: components["responses"]["Problem"];
+            };
+        };
         /** Link a previously verified PATIENT account (manager only) */
         post: {
             parameters: {
@@ -551,6 +586,56 @@ export interface paths {
                     };
                 };
                 403: components["responses"]["Problem"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/patient-role-remediation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Remove PATIENT from a reviewed legacy mixed-role account (SUPER_ADMIN only)
+         * @description Requires the exact expected current role set, accepts only the same employee roles without PATIENT, and revokes refresh tokens. Run only from an approved mapping after verifying the patient-link transfer plan.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        expectedRoles: ("SUPER_ADMIN" | "CLINIC_MANAGER" | "DOCTOR" | "RECEPTIONIST" | "ASSISTANT" | "PATIENT")[];
+                        staffRoles: ("SUPER_ADMIN" | "CLINIC_MANAGER" | "DOCTOR" | "RECEPTIONIST" | "ASSISTANT")[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Account roles repaired; refresh tokens revoked */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserAccount"];
+                    };
+                };
+                403: components["responses"]["Problem"];
+                409: components["responses"]["Problem"];
             };
         };
         post?: never;
@@ -1269,6 +1354,9 @@ export interface paths {
                     from: string;
                     to: string;
                     doctorId?: string;
+                    patientId?: string;
+                    /** @description mine forces the current doctor's schedule; clinic requires an administrative scheduling capability. Omitted scope is derived from roles. */
+                    scope?: "mine" | "clinic";
                 };
                 header?: never;
                 path?: never;
@@ -1546,6 +1634,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/clinical/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the authenticated doctor's records, including completed visits */
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    /** @description Exclusive upper bound */
+                    to?: string;
+                    status?: "DRAFT" | "SIGNED";
+                    kind?: "ORIGINAL" | "AMENDMENT";
+                    patientId?: string;
+                    q?: string;
+                    page?: number;
+                    size?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Page of the current doctor's clinical records */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** Format: uuid */
+                                id: string;
+                                recordNumber: string;
+                                /** Format: uuid */
+                                patientId: string;
+                                /** Format: uuid */
+                                appointmentId: string;
+                                /** Format: uuid */
+                                doctorId: string;
+                                /** Format: date-time */
+                                visitAt: string;
+                                /** @enum {string} */
+                                status: "DRAFT" | "SIGNED";
+                                /** Format: uuid */
+                                amendsRecordId?: string | null;
+                                version: number;
+                            }[];
+                            page: number;
+                            size: number;
+                            hasNext: boolean;
+                        };
+                    };
+                };
+                400: components["responses"]["Problem"];
+                403: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/clinical/records/{id}": {
         parameters: {
             query?: never;
@@ -1644,6 +1802,44 @@ export interface paths {
                     content?: never;
                 };
                 403: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/clinical/records/{id}/related": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List original and amendment records for the same visit */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Related record summaries ordered by visit and creation */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Problem"];
+                404: components["responses"]["Problem"];
             };
         };
         put?: never;
@@ -2016,7 +2212,29 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Read the treatment plan attached to a doctor's record without creating one */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Treatment plan and ordered service snapshots */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Problem"];
+                404: components["responses"]["Problem"];
+            };
+        };
         put?: never;
         /** Create or retrieve the draft treatment plan for a doctor's record */
         post: {

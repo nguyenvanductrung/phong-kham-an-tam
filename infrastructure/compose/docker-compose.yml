@@ -62,7 +62,7 @@ services:
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Run scripts/bootstrap.ps1 first}
-    ports: ["9000:9000", "9001:9001"]
+    ports: ["${MINIO_HOST_PORT:-9000}:9000", "${MINIO_CONSOLE_HOST_PORT:-9001}:9001"]
     volumes: ["minio-data:/data"]
 
   minio-init:
@@ -100,7 +100,7 @@ services:
   mailpit:
     image: axllent/mailpit:v1.31.6
     restart: unless-stopped
-    ports: ["1025:1025", "8025:8025"]
+    ports: ["${MAILPIT_SMTP_HOST_PORT:-1025}:1025", "${MAILPIT_UI_HOST_PORT:-8025}:8025"]
     volumes: ["mailpit-data:/data"]
     environment:
       MP_DATABASE: /data/mailpit.db
@@ -282,7 +282,7 @@ services:
       REDIS_PASSWORD: ${REDIS_PASSWORD}
       REDIS_DB: 1
       SESSION_COOKIE_NAME: antam_session
-    ports: ["3000:3000"]
+    ports: ["${WEB_HOST_PORT:-3000}:3000"]
     depends_on:
       api-gateway: { condition: service_healthy }
       redis: { condition: service_healthy }

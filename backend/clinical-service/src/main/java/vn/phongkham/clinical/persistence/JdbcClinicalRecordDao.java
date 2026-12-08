@@ -2,6 +2,7 @@ package vn.phongkham.clinical.persistence;
 
 import java.time.*;
 import java.math.BigDecimal;
+import java.sql.Timestamp;
 import org.springframework.jdbc.core.JdbcTemplate;
 import vn.phongkham.clinical.api.ClinicalModels;
 import java.util.*;
@@ -77,8 +78,9 @@ public class JdbcClinicalRecordDao implements ClinicalRecordDao {
     }
 
     @Override
-    public int insertPrescriptionItem(UUID prescription, String medication, String dosage, String route, String frequency, int days, String quantity, String instructions) {
-        return jdbc.update("INSERT INTO prescription_items(prescription_id,medication_name,dosage,route,frequency,duration_days,quantity,instructions) VALUES (?,?,?,?,?,?,?,?)", new Object[]{prescription, medication, dosage, route, frequency, days, quantity, instructions});
+    public int insertPrescriptionItem(UUID id, UUID prescription, int sequence, String medication, String dosage, String route, String frequency, int days, String quantity, String instructions) {
+        jdbc.update("INSERT INTO prescription_items(id,prescription_id,medication_name,dosage,route,frequency,duration_days,quantity,instructions) VALUES (?,?,?,?,?,?,?,?,?)", new Object[]{id, prescription, medication, dosage, route, frequency, days, quantity, instructions});
+        return jdbc.update("INSERT INTO prescription_item_order(item_id,prescription_id,sequence_no) VALUES (?,?,?)", new Object[]{id, prescription, sequence});
     }
 
     @Override
@@ -89,6 +91,30 @@ public class JdbcClinicalRecordDao implements ClinicalRecordDao {
     @Override
     public List<ClinicalModels.RecordResponse> listHistory(UUID patient, UUID doctorFilter, UUID doctor, boolean signedOnly) {
         return jdbc.query("SELECT * FROM clinical_records WHERE patient_id=? AND (?::uuid IS NULL OR doctor_id=?) AND (?=false OR status='SIGNED') ORDER BY visit_at DESC LIMIT 200", (rs,n)->map(rs), new Object[]{patient, doctorFilter, doctor, signedOnly});
+    }
+
+    @Override
+    public List<ClinicalModels.RecordSummary> listDoctorRecords(UUID doctor, Instant from, Instant to, String status, String kind, UUID patientId, String query, int limit, int offset) {
+        return jdbc.query("""
+                SELECT id,record_number,patient_id,appointment_id,doctor_id,visit_at,status,amends_record_id,version
+                FROM clinical_records
+                WHERE doctor_id=? AND (?::timestamptz IS NULL OR visit_at>=?) AND (?::timestamptz IS NULL OR visit_at<?)
+                  AND (?::text IS NULL OR status=?)
+                  AND (?::text IS NULL OR (?='ORIGINAL' AND amends_record_id IS NULL) OR (?='AMENDMENT' AND amends_record_id IS NOT NULL))
+                  AND (?::uuid IS NULL OR patient_id=?) AND (?::text IS NULL OR record_number ILIKE ?)
+                ORDER BY visit_at DESC,id DESC LIMIT ? OFFSET ?
+                """, (rs,n)->new ClinicalModels.RecordSummary(rs.getObject("id",UUID.class),rs.getString("record_number"),rs.getObject("patient_id",UUID.class),rs.getObject("appointment_id",UUID.class),rs.getObject("doctor_id",UUID.class),rs.getTimestamp("visit_at").toInstant(),rs.getString("status"),rs.getObject("amends_record_id",UUID.class),rs.getLong("version")),
+                new Object[]{doctor,from==null?null:Timestamp.from(from),from==null?null:Timestamp.from(from),to==null?null:Timestamp.from(to),to==null?null:Timestamp.from(to),status,status,kind,kind,kind,patientId,patientId,query,query==null?null:"%"+query+"%",limit,offset});
+    }
+
+    @Override
+    public List<ClinicalModels.RecordSummary> listRelatedRecords(UUID id, UUID doctor) {
+        return jdbc.query("""
+                SELECT related.id,related.record_number,related.patient_id,related.appointment_id,related.doctor_id,related.visit_at,related.status,related.amends_record_id,related.version
+                FROM clinical_records selected JOIN clinical_records related
+                  ON related.appointment_id=selected.appointment_id AND related.doctor_id=selected.doctor_id AND related.patient_id=selected.patient_id
+                WHERE selected.id=? AND selected.doctor_id=? ORDER BY related.visit_at,related.created_at,related.id
+                """, (rs,n)->new ClinicalModels.RecordSummary(rs.getObject("id",UUID.class),rs.getString("record_number"),rs.getObject("patient_id",UUID.class),rs.getObject("appointment_id",UUID.class),rs.getObject("doctor_id",UUID.class),rs.getTimestamp("visit_at").toInstant(),rs.getString("status"),rs.getObject("amends_record_id",UUID.class),rs.getLong("version")), new Object[]{id,doctor});
     }
 
     @Override
@@ -129,7 +155,7 @@ public class JdbcClinicalRecordDao implements ClinicalRecordDao {
 
     @Override
     public List<ClinicalModels.PrescriptionItemResponse> listPrescriptionItems(UUID prescription) {
-        return jdbc.query("SELECT id,medication_name,dosage,route,frequency,duration_days,quantity,instructions FROM prescription_items WHERE prescription_id=? ORDER BY id", (rs,n)->new ClinicalModels.PrescriptionItemResponse(rs.getObject("id",UUID.class),rs.getString("medication_name"),rs.getString("dosage"),rs.getString("route"),rs.getString("frequency"),rs.getInt("duration_days"),rs.getString("quantity"),rs.getString("instructions")), new Object[]{prescription});
+        return jdbc.query("SELECT i.id,i.medication_name,i.dosage,i.route,i.frequency,i.duration_days,i.quantity,i.instructions FROM prescription_items i LEFT JOIN prescription_item_order o ON o.item_id=i.id AND o.prescription_id=i.prescription_id WHERE i.prescription_id=? ORDER BY COALESCE(o.sequence_no,2147483647),i.id", (rs,n)->new ClinicalModels.PrescriptionItemResponse(rs.getObject("id",UUID.class),rs.getString("medication_name"),rs.getString("dosage"),rs.getString("route"),rs.getString("frequency"),rs.getInt("duration_days"),rs.getString("quantity"),rs.getString("instructions")), new Object[]{prescription});
     }
 
     @Override

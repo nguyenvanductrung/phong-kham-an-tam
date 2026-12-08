@@ -33,6 +33,8 @@ public final class PatientModels {
                                 java.time.Instant createdAt, java.time.Instant updatedAt, java.time.Instant archivedAt) {}
     public record PatientPage(java.util.List<PatientSummary> items, int page, int size, boolean hasNext) {}
     public record LinkAccountRequest(@jakarta.validation.constraints.NotNull UUID userId) {}
+    public record TransferAccountLinkRequest(@jakarta.validation.constraints.NotNull UUID expectedUserId,
+                                             @jakarta.validation.constraints.NotNull UUID newUserId) {}
     public record AccountLink(boolean linked,UUID userId) {}
 }
 

@@ -202,6 +202,29 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/AccountLink' }
         '409': { $ref: '#/components/responses/Problem' }
+    put:
+      tags: [Patients]
+      summary: Transfer the existing patient link to a separately verified PATIENT account (SUPER_ADMIN only)
+      description: Compare-and-set operation; intended for reviewed legacy-account remediation and records both account IDs in the patient audit trail.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expectedUserId, newUserId]
+              properties:
+                expectedUserId: { type: string, format: uuid }
+                newUserId: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Link transferred, or already points to the requested new account
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountLink' }
+        '409': { $ref: '#/components/responses/Problem' }
   /api/v1/admin/users:
     get:
       tags: [Identity]
@@ -254,6 +277,31 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/UserAccount' }
         '403': { $ref: '#/components/responses/Problem' }
+  /api/v1/admin/users/{id}/patient-role-remediation:
+    put:
+      tags: [Identity]
+      summary: Remove PATIENT from a reviewed legacy mixed-role account (SUPER_ADMIN only)
+      description: Requires the exact expected current role set, accepts only the same employee roles without PATIENT, and revokes refresh tokens. Run only from an approved mapping after verifying the patient-link transfer plan.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expectedRoles, staffRoles]
+              properties:
+                expectedRoles: { type: array, minItems: 2, uniqueItems: true, items: { type: string, enum: [SUPER_ADMIN, CLINIC_MANAGER, DOCTOR, RECEPTIONIST, ASSISTANT, PATIENT] } }
+                staffRoles: { type: array, minItems: 1, uniqueItems: true, items: { type: string, enum: [SUPER_ADMIN, CLINIC_MANAGER, DOCTOR, RECEPTIONIST, ASSISTANT] } }
+      responses:
+        '200':
+          description: Account roles repaired; refresh tokens revoked
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserAccount' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
   /api/v1/admin/users/{id}/status:
     put:
       tags: [Identity]
@@ -545,6 +593,8 @@ paths:
         - { name: from, in: query, required: true, schema: { type: string, format: date-time } }
         - { name: to, in: query, required: true, schema: { type: string, format: date-time } }
         - { name: doctorId, in: query, schema: { type: string, format: uuid } }
+        - { name: patientId, in: query, schema: { type: string, format: uuid } }
+        - { name: scope, in: query, description: mine forces the current doctor's schedule; clinic requires an administrative scheduling capability. Omitted scope is derived from roles., schema: { type: string, enum: [mine, clinic] } }
       responses:
         '200':
           description: Appointment list (max 31 days and 500 results)
@@ -662,6 +712,48 @@ paths:
         '201': { description: Draft clinical record }
         '403': { $ref: '#/components/responses/Problem' }
         '409': { $ref: '#/components/responses/Problem' }
+  /api/v1/clinical/records:
+    get:
+      tags: [Clinical]
+      summary: List the authenticated doctor's records, including completed visits
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, description: Exclusive upper bound, schema: { type: string, format: date-time } }
+        - { name: status, in: query, schema: { type: string, enum: [DRAFT, SIGNED] } }
+        - { name: kind, in: query, schema: { type: string, enum: [ORIGINAL, AMENDMENT] } }
+        - { name: patientId, in: query, schema: { type: string, format: uuid } }
+        - { name: q, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: Page of the current doctor's clinical records
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, page, size, hasNext]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, recordNumber, patientId, appointmentId, doctorId, visitAt, status, version]
+                      properties:
+                        id: { type: string, format: uuid }
+                        recordNumber: { type: string }
+                        patientId: { type: string, format: uuid }
+                        appointmentId: { type: string, format: uuid }
+                        doctorId: { type: string, format: uuid }
+                        visitAt: { type: string, format: date-time }
+                        status: { type: string, enum: [DRAFT, SIGNED] }
+                        amendsRecordId: { type: [string, 'null'], format: uuid }
+                        version: { type: integer }
+                  page: { type: integer }
+                  size: { type: integer }
+                  hasNext: { type: boolean }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
   /api/v1/clinical/records/{id}:
     get:
       tags: [Clinical]
@@ -703,6 +795,16 @@ paths:
       responses:
         '200': { description: Clinical workspace data }
         '403': { $ref: '#/components/responses/Problem' }
+  /api/v1/clinical/records/{id}/related:
+    get:
+      tags: [Clinical]
+      summary: List original and amendment records for the same visit
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Related record summaries ordered by visit and creation }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
   /api/v1/clinical/records/{id}/teeth:
     post:
       tags: [Clinical]
@@ -831,6 +933,15 @@ paths:
         '404': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
   /api/v1/clinical/records/{id}/treatment-plan:
+    get:
+      tags: [Clinical]
+      summary: Read the treatment plan attached to a doctor's record without creating one
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Treatment plan and ordered service snapshots }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
     post:
       tags: [Clinical]
       summary: Create or retrieve the draft treatment plan for a doctor's record

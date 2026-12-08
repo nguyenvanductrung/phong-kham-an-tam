@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { redis } from "@/lib/redis";
+import { isValidRoleSet } from "@/lib/role-policy";
 
 export type UserSession = {
   userId: string;
@@ -31,7 +32,10 @@ export async function getSession(): Promise<{ id: string; value: UserSession } |
   if (!stored) return null;
   try {
     const value = JSON.parse(stored) as UserSession;
-    if (!value.accessToken || !value.refreshToken || !value.csrfToken) return null;
+    if (!value.accessToken || !value.refreshToken || !value.csrfToken || !value.userId || !value.fullName || !isValidRoleSet(value.roles)) {
+      await redis.del(`session:${id}`);
+      return null;
+    }
     return { id, value };
   } catch {
     await redis.del(`session:${id}`);
@@ -44,7 +48,23 @@ export async function saveSession(id: string, value: UserSession) {
 }
 
 export async function deleteSession(id: string) {
-  await redis.del(`session:${id}`);
+  const sessionKey = `session:${id}`;
+  const lockKey = `session-refresh:${id}`;
+  const lockId = randomBytes(16).toString("hex");
+  const deadline = Date.now() + 35_000;
+  while (Date.now() < deadline) {
+    const acquired = await redis.set(lockKey, lockId, "PX", 30_000, "NX");
+    if (acquired === "OK") {
+      try {
+        await redis.del(sessionKey);
+        return;
+      } finally {
+        await redis.eval(RELEASE_LOCK, 1, lockKey, lockId).catch(() => undefined);
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error("Could not acquire session lock while deleting session");
 }
 
 export async function rotateSession(id: string, current: UserSession): Promise<UserSession | null> {
@@ -75,9 +95,12 @@ export async function rotateSession(id: string, current: UserSession): Promise<U
         }
         if (response.status >= 500) throw new RefreshUnavailable();
         if (!response.ok) return null;
-        const tokens = await response.json() as { accessToken: string; refreshToken: string; expiresIn: number };
+        const tokens = await response.json() as { accessToken: string; refreshToken: string; expiresIn: number; userId: string; fullName: string; roles: string[] };
+        if(tokens.userId!==latest.userId||!tokens.fullName||!isValidRoleSet(tokens.roles)){await redis.del(sessionKey);return null;}
         const updated: UserSession = {
           ...latest,
+          fullName: tokens.fullName,
+          roles: tokens.roles,
           accessToken: tokens.accessToken,
           refreshToken: tokens.refreshToken,
           expiresAt: Date.now() + tokens.expiresIn * 1000,

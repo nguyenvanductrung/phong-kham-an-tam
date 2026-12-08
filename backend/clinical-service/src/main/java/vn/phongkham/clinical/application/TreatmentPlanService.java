@@ -10,6 +10,7 @@ public interface TreatmentPlanService {
     ClinicalModels.TreatmentPlanItem addItem(UUID planId,ClinicalModels.TreatmentPlanItemRequest request,UUID doctor,String token,String trace);
     ClinicalModels.TreatmentPlan approve(UUID planId,long version,UUID doctor,String trace);
     ClinicalModels.TreatmentPlan get(UUID planId,UUID doctor);
+    ClinicalModels.TreatmentPlan getByRecord(UUID recordId,UUID doctor);
     List<ClinicalModels.TreatmentPlan> publishedForPatient(UUID patientId);
 
 }

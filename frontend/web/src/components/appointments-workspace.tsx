@@ -38,8 +38,12 @@ export function AppointmentsWorkspace() {
   const canConfirm = session.roles.some((role) => ["SUPER_ADMIN", "CLINIC_MANAGER", "RECEPTIONIST"].includes(role));
   const canCheckIn = session.roles.some((role) => ["SUPER_ADMIN", "CLINIC_MANAGER", "RECEPTIONIST", "ASSISTANT"].includes(role));
   const canStart = session.roles.includes("DOCTOR");
+  const canSeeClinicScope=session.roles.some((role)=>["SUPER_ADMIN","CLINIC_MANAGER","RECEPTIONIST","ASSISTANT"].includes(role));
   const [date, setDate] = useState(todayInClinic);
   const [period, setPeriod] = useState<1 | 7>(1);
+  const scopeIdentity=`${session.userId}|${[...session.roles].sort().join("|")}`;
+  const [scopeSelection,setScopeSelection]=useState<{identity:string;scope:"mine"|"clinic"}>({identity:scopeIdentity,scope:canSeeClinicScope?"clinic":"mine"});
+  const scope=scopeSelection.identity===scopeIdentity?scopeSelection.scope:canSeeClinicScope?"clinic":"mine";
   const [doctorFilter, setDoctorFilter] = useState("");
   const [chairFilter, setChairFilter] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
@@ -68,8 +72,8 @@ export function AppointmentsWorkspace() {
 
   const range = useMemo(() => clinicRange(date, period), [date, period]);
   const appointmentsQuery = useQuery({
-    queryKey: ["appointments", range.from, range.to],
-    queryFn: ({ signal }) => api.operation("/api/v1/appointments", "get", { query: { from: range.from, to: range.to }, signal }),
+    queryKey: ["appointments", session.userId, scope, range.from, range.to],
+    queryFn: ({ signal }) => api.operation("/api/v1/appointments", "get", { query: { from: range.from, to: range.to, scope: isPatient?undefined:scope }, signal }),
   });
   const doctorsQuery = useQuery({ queryKey: ["catalog", "doctors"], queryFn: ({ signal }) => api.operation("/api/v1/catalog/doctors", "get", { signal }), staleTime: 60_000 });
   const chairsQuery = useQuery({ queryKey: ["catalog", "chairs"], queryFn: ({ signal }) => api.operation("/api/v1/catalog/chairs", "get", { signal }), staleTime: 60_000 });
@@ -162,6 +166,7 @@ export function AppointmentsWorkspace() {
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--line)] px-5 py-4">
         <div><p className="text-sm font-bold">{period === 1 ? "Lịch trong ngày" : "Lịch trong tuần"}</p><p className="mt-1 text-xs text-[var(--muted)]">{visibleAppointments.length} lịch trong khoảng đã chọn</p></div>
         <div className="flex flex-wrap items-end gap-2">
+          {canStart&&canSeeClinicScope?<Field label="Phạm vi lịch"><select className={`${inputClass} w-[170px]`} value={scope} onChange={(event)=>setScopeSelection({identity:scopeIdentity,scope:event.target.value as "mine"|"clinic"})}><option value="clinic">Toàn phòng khám</option><option value="mine">Lịch của tôi</option></select></Field>:null}
           <Field label="Ngày bắt đầu"><Input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="w-[155px]"/></Field>
           <div className="flex rounded-xl border border-[var(--line)] bg-white p-1"><button className={`rounded-lg px-3 py-2 text-xs font-semibold ${period === 1 ? "bg-[var(--teal-soft)] text-[var(--teal-dark)]" : "text-[var(--muted)]"}`} onClick={() => setPeriod(1)}>Ngày</button><button className={`rounded-lg px-3 py-2 text-xs font-semibold ${period === 7 ? "bg-[var(--teal-soft)] text-[var(--teal-dark)]" : "text-[var(--muted)]"}`} onClick={() => setPeriod(7)}>Tuần</button></div>
           {!isPatient ? <><Field label="Bác sĩ"><select className={`${inputClass} w-[170px]`} value={doctorFilter} onChange={(event) => setDoctorFilter(event.target.value)}><option value="">Tất cả bác sĩ</option>{doctors.map((doctor) => <option key={doctor.id} value={doctor.id}>{doctor.name}</option>)}</select></Field><Field label="Ghế"><select className={`${inputClass} w-[130px]`} value={chairFilter} onChange={(event) => setChairFilter(event.target.value)}><option value="">Tất cả ghế</option>{chairs.map((chair) => <option key={chair.id} value={chair.id}>{chair.name}</option>)}</select></Field></> : null}
@@ -176,7 +181,7 @@ export function AppointmentsWorkspace() {
         <div className="flex flex-wrap items-center gap-2">
           {canConfirm && appointment.status === "BOOKED" ? <Button size="sm" variant="secondary" onClick={() => commandMutation.mutate({ appointment, type: "CONFIRM" })}><Check size={14}/>Xác nhận</Button> : null}
           {canCheckIn && appointment.status === "CONFIRMED" ? <Button size="sm" variant="secondary" onClick={() => commandMutation.mutate({ appointment, type: "CHECK_IN" })}><Check size={14}/>Tiếp đón</Button> : null}
-          {canStart && appointment.status === "ARRIVED" ? <Button size="sm" onClick={() => commandMutation.mutate({ appointment, type: "START" })}><Stethoscope size={14}/>Bắt đầu khám</Button> : null}
+          {canStart && appointment.doctorId === session.userId && appointment.status === "ARRIVED" ? <Button size="sm" onClick={() => commandMutation.mutate({ appointment, type: "START" })}><Stethoscope size={14}/>Bắt đầu khám</Button> : null}
           {canSchedule && ["BOOKED", "CONFIRMED"].includes(appointment.status) ? <Button size="sm" variant="secondary" onClick={() => beginReschedule(appointment)}><RefreshCw size={14}/>Đổi lịch</Button> : null}
           {(canSchedule || isPatient) && ["BOOKED", "CONFIRMED"].includes(appointment.status) ? <Button size="sm" variant="danger" onClick={() => { setError(""); setCancelTarget(appointment); }}><X size={14}/>Hủy</Button> : null}
           {canConfirm && now !== null && ["BOOKED", "CONFIRMED"].includes(appointment.status) && now > new Date(appointment.scheduledAt).getTime() + 15 * 60_000 ? <Button size="sm" variant="ghost" onClick={() => commandMutation.mutate({ appointment, type: "MARK_NO_SHOW" })}>Vắng mặt</Button> : null}

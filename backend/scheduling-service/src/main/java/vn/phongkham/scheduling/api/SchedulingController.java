@@ -34,14 +34,15 @@ public class SchedulingController {
     }
     @GetMapping("/api/v1/appointments")
     public Object list(@RequestParam Instant from,@RequestParam Instant to,@RequestParam(required=false) UUID doctorId,@RequestParam(required=false) UUID patientId,
+                       @RequestParam(required=false) String scope,
                        @AuthenticationPrincipal Jwt jwt){
         Set<String> roles=roles(jwt);
         if(roles.contains("PATIENT")) {
             UUID linkedPatient=patientLookup.findCurrentPatient(jwt.getTokenValue()).id();
-            return writer.list(from,to,null,linkedPatient,UUID.fromString(jwt.getSubject()),roles);
+            return writer.list(from,to,null,linkedPatient,UUID.fromString(jwt.getSubject()),roles,"patient");
         }
         if(roles.stream().noneMatch(Set.of("DOCTOR","RECEPTIONIST","ASSISTANT","CLINIC_MANAGER","SUPER_ADMIN")::contains)) throw forbidden();
-        return writer.list(from,to,doctorId,patientId,UUID.fromString(jwt.getSubject()),roles);
+        return writer.list(from,to,doctorId,patientId,UUID.fromString(jwt.getSubject()),roles,scope);
     }
     @GetMapping("/api/v1/appointments/patients/{patientId}/history")
     public Object patientHistory(@PathVariable UUID patientId,@RequestParam(defaultValue="100") int limit,@AuthenticationPrincipal Jwt jwt){

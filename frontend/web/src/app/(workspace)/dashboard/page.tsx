@@ -5,13 +5,17 @@ import { Badge } from "@/components/ui/badge";
 import { getSession } from "@/lib/session";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { isPatientAccount } from "@/lib/role-policy";
 
 type Appointment={id:string;appointmentNumber:string;patientId:string;doctorId:string;chairId:string;scheduledAt:string;durationMinutes:number;status:string;serviceName?:string};
 export const dynamic="force-dynamic";
 
 export default async function DashboardPage(){
   const session=await getSession();
-  if(session?.value.roles.includes("PATIENT"))redirect("/portal");
+  if(session&&isPatientAccount(session.value.roles))redirect("/portal");
+  const roles=new Set(session?.value.roles??[]);
+  const canScheduleAppointments=["SUPER_ADMIN","CLINIC_MANAGER","RECEPTIONIST"].some(role=>roles.has(role));
+  const canManagePatients=["SUPER_ADMIN","CLINIC_MANAGER","RECEPTIONIST"].some(role=>roles.has(role));
   const day=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Ho_Chi_Minh",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
   const start=new Date(`${day}T00:00:00+07:00`).toISOString();const end=new Date(`${day}T00:00:00+07:00`);end.setDate(end.getDate()+1);
   const [response,doctorResponse]=await Promise.all([
@@ -38,7 +42,11 @@ export default async function DashboardPage(){
         {appointments?.length&&upcoming.length===0?<div className="px-6 py-10 text-center text-sm text-[var(--muted)]">Tất cả lịch hôm nay đã hoàn tất.</div>:null}
         <div className="divide-y divide-[var(--line)]">{upcoming.map(item=><div key={item.id} className="flex flex-wrap items-center gap-3 px-5 py-4"><div className="min-w-[92px]"><p className="text-sm font-bold">{new Intl.DateTimeFormat("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",hour:"2-digit",minute:"2-digit"}).format(new Date(item.scheduledAt))}</p><p className="mt-1 text-[10px] text-[var(--muted)]">{item.durationMinutes} phút</p></div><div className="min-w-[160px] flex-1"><p className="text-xs font-bold">{item.appointmentNumber}</p><p className="mt-1 text-[11px] text-[var(--muted)]">{item.serviceName??"Lịch khám"}</p></div><Badge value={item.status}/></div>)}</div>
       </section>
-      <aside className="grid gap-5"><section className="soft-card p-5"><p className="eyebrow">Thao tác nhanh</p><div className="mt-4 grid gap-2"><Link prefetch={false} href="/appointments" className="flex items-center gap-3 rounded-xl border border-[var(--line)] p-3 transition hover:bg-[#f6faf9]"><span className="flex size-9 items-center justify-center rounded-xl bg-[#e8f6f2] text-[var(--teal)]"><CalendarDays size={17}/></span><span className="flex-1"><span className="block text-xs font-bold">Đặt lịch khám</span><span className="mt-1 block text-[10px] text-[var(--muted)]">Chọn bác sĩ, ghế và giờ trống</span></span><span className="text-[var(--muted)]">→</span></Link><Link prefetch={false} href="/patients" className="flex items-center gap-3 rounded-xl border border-[var(--line)] p-3 transition hover:bg-[#f6faf9]"><span className="flex size-9 items-center justify-center rounded-xl bg-[#fff3e8] text-[#b57b37]"><UsersRound size={17}/></span><span className="flex-1"><span className="block text-xs font-bold">Thêm bệnh nhân</span><span className="mt-1 block text-[10px] text-[var(--muted)]">Tạo hồ sơ hành chính mới</span></span><span className="text-[var(--muted)]">→</span></Link></div></section>
+      <aside className="grid gap-5"><section className="soft-card p-5"><p className="eyebrow">Thao tác nhanh</p><div className="mt-4 grid gap-2">
+        {canScheduleAppointments?<Link prefetch={false} href="/appointments" className="flex items-center gap-3 rounded-xl border border-[var(--line)] p-3 transition hover:bg-[#f6faf9]"><span className="flex size-9 items-center justify-center rounded-xl bg-[#e8f6f2] text-[var(--teal)]"><CalendarDays size={17}/></span><span className="flex-1"><span className="block text-xs font-bold">Đặt lịch khám</span><span className="mt-1 block text-[10px] text-[var(--muted)]">Chọn bác sĩ, ghế và giờ trống</span></span><span className="text-[var(--muted)]">→</span></Link>:null}
+        {canManagePatients?<Link prefetch={false} href="/patients" className="flex items-center gap-3 rounded-xl border border-[var(--line)] p-3 transition hover:bg-[#f6faf9]"><span className="flex size-9 items-center justify-center rounded-xl bg-[#fff3e8] text-[#b57b37]"><UsersRound size={17}/></span><span className="flex-1"><span className="block text-xs font-bold">Thêm bệnh nhân</span><span className="mt-1 block text-[10px] text-[var(--muted)]">Tạo hồ sơ hành chính mới</span></span><span className="text-[var(--muted)]">→</span></Link>:null}
+        {!canScheduleAppointments&&!canManagePatients?<p className="rounded-xl bg-[#f5f8f7] p-3 text-xs leading-5 text-[var(--muted)]">Các thao tác nhanh sẽ hiển thị theo quyền công việc của bạn.</p>:null}
+      </div></section>
         <section className="rounded-[18px] bg-[#dff1ec] p-5"><div className="flex size-9 items-center justify-center rounded-xl bg-white/80 text-[var(--teal-dark)]"><Clock3 size={17}/></div><p className="mt-4 text-sm font-bold text-[#214b47]">Theo dõi giờ tiếp đón</p><p className="mt-2 text-xs leading-5 text-[#517671]">Xác nhận lịch và check-in đúng trạng thái giúp bác sĩ xem được hàng đợi hiện tại.</p></section></aside>
     </div>
   </div>;

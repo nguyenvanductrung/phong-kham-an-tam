@@ -19,9 +19,11 @@ public interface ClinicalRecordDao {
     int signRecord(UUID signer, UUID id, UUID doctor, long version);
     List<RxParent> findPrescriptionParent(UUID record);
     int insertPrescription(UUID id, String number, UUID patient, UUID record, UUID doctor, String diagnosis, String notes);
-    int insertPrescriptionItem(UUID prescription, String medication, String dosage, String route, String frequency, int days, String quantity, String instructions);
+    int insertPrescriptionItem(UUID id, UUID prescription, int sequence, String medication, String dosage, String route, String frequency, int days, String quantity, String instructions);
     int issuePrescription(UUID id);
     List<ClinicalModels.RecordResponse> listHistory(UUID patient, UUID doctorFilter, UUID doctor, boolean signedOnly);
+    List<ClinicalModels.RecordSummary> listDoctorRecords(UUID doctor, Instant from, Instant to, String status, String kind, UUID patientId, String query, int limit, int offset);
+    List<ClinicalModels.RecordSummary> listRelatedRecords(UUID id, UUID doctor);
     List<UUID> findOwnedAppointmentRecord(UUID appointment, UUID doctor);
     List<UUID> listPublishedIds(UUID patient);
     List<ClinicalModels.RecordResponse> findPublishedRecord(UUID id, UUID patient);

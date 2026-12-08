@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { newOpaqueId, saveSession, sessionCookieName, type UserSession } from "@/lib/session";
 import { isSameOriginRequest } from "@/lib/same-origin";
+import { isValidRoleSet } from "@/lib/role-policy";
 
 export const dynamic = "force-dynamic";
 const gateway = process.env.GATEWAY_URL ?? "http://127.0.0.1:8080";
@@ -25,7 +26,15 @@ export async function POST(request: Request) {
     const problem = await upstream.json().catch(() => ({ detail: "Email hoặc mật khẩu không đúng." }));
     return NextResponse.json(problem, { status: upstream.status, headers: { "cache-control": "no-store" } });
   }
-  const tokens = await upstream.json();
+  const tokens = await upstream.json().catch(() => null) as {
+    userId?: unknown; fullName?: unknown; roles?: unknown; accessToken?: unknown; refreshToken?: unknown; expiresIn?: unknown;
+  } | null;
+  if (!tokens || typeof tokens.userId !== "string" || typeof tokens.fullName !== "string"
+    || typeof tokens.accessToken !== "string" || typeof tokens.refreshToken !== "string"
+    || typeof tokens.expiresIn !== "number" || !Number.isFinite(tokens.expiresIn) || tokens.expiresIn <= 0
+    || !isValidRoleSet(tokens.roles)) {
+    return NextResponse.json({ errorCode: "INVALID_ACCOUNT_ROLE_SET", detail: "Tài khoản có tập vai trò không hợp lệ. Vui lòng liên hệ quản trị viên." }, { status: 401, headers: { "cache-control": "no-store" } });
+  }
   const id = newOpaqueId();
   const session: UserSession = {
     userId: tokens.userId,

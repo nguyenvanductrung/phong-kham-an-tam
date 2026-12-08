@@ -29,4 +29,17 @@ class PatientControllerAuthorizationTest {
         var jwt=Jwt.withTokenValue("token").header("alg","RS256").subject(UUID.randomUUID().toString()).claim("roles",List.of()).build();
         assertThrows(ApiException.class,()->controller.get(UUID.randomUUID(),jwt));verifyNoInteractions(service);
     }
+
+    @Test void onlySuperAdminCanTransferAnExistingPatientAccountLink() {
+        var service=mock(PatientService.class);
+        var identity=mock(IdentityLookupClient.class);
+        var controller=new PatientController(service,identity);
+        var manager=Jwt.withTokenValue("token").header("alg","RS256").subject(UUID.randomUUID().toString())
+                .claim("roles",List.of("CLINIC_MANAGER")).build();
+
+        assertThrows(ApiException.class,()->controller.transferAccountLink(UUID.randomUUID(),
+                new PatientModels.TransferAccountLinkRequest(UUID.randomUUID(),UUID.randomUUID()),manager,new MockHttpServletRequest()));
+
+        verifyNoInteractions(service,identity);
+    }
 }

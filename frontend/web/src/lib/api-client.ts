@@ -50,8 +50,10 @@ export async function apiRequest<T>(path: string, csrfToken: string, init: Reque
   if (init.body && !(init.body instanceof FormData) && !headers.has("content-type")) headers.set("content-type", "application/json");
   if (!["GET", "HEAD", "OPTIONS"].includes(method)) headers.set("x-csrf-token", csrfToken);
   const response = await fetch(`/api/bff${path}`, { ...init, method, headers, cache: "no-store" });
+  if(response.headers.get("x-session-changed")==="1"&&typeof window!=="undefined")window.dispatchEvent(new Event("clinic:session-changed"));
   if (!response.ok) {
     const problem = (await response.json().catch(() => ({}))) as ApiProblem;
+    if(response.status===401&&problem.errorCode==="SESSION_EXPIRED"&&typeof window!=="undefined")window.dispatchEvent(new Event("clinic:session-expired"));
     throw new ApiError(response.status, problem.errorCode ?? "REQUEST_FAILED", problem.detail ?? problem.title ?? "Không thể hoàn thành yêu cầu.", problem.fieldErrors ?? {});
   }
   if (response.status === 204) return undefined as T;

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { deleteSession, getSession, rotateSession, RefreshUnavailable } from "@/lib/session";
 import { isSameOriginRequest } from "@/lib/same-origin";
+import { sameRoles } from "@/lib/role-policy";
 
 export const dynamic = "force-dynamic";
 const gateway = process.env.GATEWAY_URL ?? "http://127.0.0.1:8080";
@@ -9,6 +10,7 @@ type RouteContext = { params: Promise<{ path: string[] }> };
 async function forward(request: Request, context: RouteContext) {
   const stored = await getSession();
   if (!stored) return problem(401, "SESSION_EXPIRED", "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+  const oldRoles=stored.value.roles;
   const method = request.method.toUpperCase();
   const mutation = !["GET", "HEAD", "OPTIONS"].includes(method);
   if (mutation && (!isSameOriginRequest(request) || request.headers.get("x-csrf-token") !== stored.value.csrfToken))
@@ -51,6 +53,7 @@ async function forward(request: Request, context: RouteContext) {
     const value = upstream.headers.get(name);
     if (value) responseHeaders.set(name, value);
   }
+  if(!sameRoles(oldRoles,session.roles))responseHeaders.set("x-session-changed","1");
   return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
 }
 
