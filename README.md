@@ -6,6 +6,8 @@
 
 ## Mục tiêu và chức năng
 
+Nhấn biểu tượng mặt trăng bên trái tên tài khoản để chuyển sang chế độ tối, hoặc mặt trời để trở về chế độ sáng. Trên điện thoại, nút nằm cạnh ảnh đại diện. Trình duyệt ghi nhớ lựa chọn này độc lập với chủ đề lễ hội.
+
 - Quản lý tài khoản và quyền theo vai trò: lễ tân, bác sĩ, bệnh nhân, quản lý.
 - Tạo, sửa và tìm kiếm hồ sơ hành chính bệnh nhân; xóa hồ sơ chưa sử dụng, lưu trữ/khôi phục và liên kết hồ sơ với tài khoản.
 - Đặt, xác nhận, tiếp đón, đổi và hủy lịch; kiểm tra lịch bác sĩ, ghế, ngày nghỉ và lịch đóng cửa.
@@ -143,11 +145,10 @@ Mỗi service sở hữu dữ liệu riêng; giao tiếp giữa service dùng AP
 
 ## Chạy ứng dụng local
 
-Yêu cầu: Windows, Docker Desktop ở chế độ Linux containers, Docker Compose v2. Mở PowerShell tại thư mục dự án:
+Cài Docker Desktop (Linux containers, Compose v2) và PowerShell 7.3 trở lên. Mở Docker Desktop rồi chạy tại thư mục gốc của dự án sau khi clone hoặc pull.
 
 ```powershell
-.\scripts\bootstrap.ps1
-docker --context default compose --env-file .env -f infrastructure/compose/docker-compose.yml up --build --wait --wait-timeout 300 -d
+pwsh -File ./start.ps1
 ```
 
 Sau khi các container healthy, truy cập:
@@ -194,3 +195,13 @@ Các integration test dùng PostgreSQL Testcontainers; cần Docker đang chạy
 ## Phạm vi phiên bản
 
 Hệ thống tập trung vào quản lý tài khoản, hồ sơ bệnh nhân, lịch hẹn và quy trình khám chữa bệnh tại một phòng khám. Các chức năng thanh toán/hóa đơn, kho vật tư, CRM, labo, SMS/Zalo và vận hành nhiều cơ sở chưa thuộc phạm vi hiện tại. Hệ thống sử dụng dữ liệu tổng hợp; không nhập dữ liệu bệnh nhân thật vào môi trường local. Xem [giới hạn và roadmap](docs/roadmap/limits.md).
+
+## Thống kê quản lý và dữ liệu mẫu năm 2026
+
+Đăng nhập bằng tài khoản quản lý `manager@antam.local` với mật khẩu do bootstrap tạo trên máy. Mở [Thống kê](http://localhost:3000/statistics) để lọc theo bác sĩ, chọn khoảng ngày theo giờ Việt Nam hoặc xuất CSV. Giao diện có chủ đề Noel, Tết Dương lịch và Tết Nguyên đán.
+
+Lệnh khởi động tạo cấu hình riêng trên từng máy, dựng các dịch vụ và tự nạp dữ liệu khi cơ sở dữ liệu còn ở trạng thái demo ban đầu. Chạy lại cùng lệnh sau khi pull. Nếu đã có lịch hẹn hoặc danh mục đã thay đổi số lượng, chương trình bỏ qua bước nạp mẫu. Dữ liệu nhập thêm trên từng máy không đồng bộ qua Git.
+
+- Chọn từ 01/01/2026 đến 17/12/2026 để xem toàn bộ 6.280 lịch mẫu, gồm 5.484 hoàn thành, 529 hủy, 255 vắng mặt, 7 đã đến, 3 đã xác nhận và 2 đã đặt.
+- Có 3.934 hồ sơ gồm cả tài khoản bệnh nhân demo, 6 bác sĩ, 6 ghế và 12 dịch vụ. Các lịch bổ sung dùng dữ liệu giả lập. Không chia sẻ tệp .env, thông tin đăng nhập hoặc bản sao dữ liệu riêng.
+- Nếu nạp lịch thất bại sau khi tạo hồ sơ mẫu, sửa nguyên nhân và chạy lại cùng lệnh. Các hồ sơ mẫu được nhận diện theo ID.

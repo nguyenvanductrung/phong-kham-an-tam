@@ -5,7 +5,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $envPath = Join-Path $root '.env'
 $examplePath = Join-Path $root '.env.example'
 if (-not (Test-Path -LiteralPath $envPath)) { Copy-Item -LiteralPath $examplePath -Destination $envPath }
-$content = Get-Content -Raw -LiteralPath $envPath
+$content = (Get-Content -Raw -LiteralPath $envPath).Replace("`r`n", "`n").TrimEnd()
 function New-Secret([int]$bytes = 32) {
     $buffer = New-Object byte[] $bytes
     [System.Security.Cryptography.RandomNumberGenerator]::Fill($buffer)
@@ -41,4 +41,3 @@ if (-not $Quiet) {
     Write-Host 'Tài khoản demo: receptionist@antam.local, doctor@antam.local, patient@antam.local, manager@antam.local'
     Write-Host 'Giữ .env riêng tư; không commit tệp này.'
 }
-

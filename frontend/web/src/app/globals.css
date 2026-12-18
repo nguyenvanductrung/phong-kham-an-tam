@@ -94,3 +94,153 @@
     transition-duration: .01ms !important;
   }
 }
+
+/* Independent of the seasonal palette. */
+.appearance {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--teal-dark);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+.appearance:hover { background: var(--teal-soft); }
+.appearance:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.appearance .lucide-sun, html[data-scheme=dark] .appearance .lucide-moon { display: none; }
+html[data-scheme=dark] .appearance .lucide-sun { display: block; color: #ffda88; }
+main:has(input[autocomplete="current-password"]) .appearance {
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  z-index: 21;
+}
+main:has(input[autocomplete="current-password"]) > section:last-child { padding-block: 76px; }
+@media (max-width: 470px) {
+  nav:has(.appearance) > a:first-child { font-size: 0; gap: 0; }
+  header:has(+ .workspace-grid) { padding-inline: 10px; gap: 6px; }
+  header:has(+ .workspace-grid) > div { gap: 6px; }
+  header:has(+ .workspace-grid) > div:first-child p:first-child { display: none; }
+  header:has(+ .workspace-grid) > div:first-child p { margin: 0; font-size: 13px; }
+  header:has(+ .workspace-grid) > div:first-child button { flex: none; }
+}
+@media print { .appearance { display: none; } }
+
+@media screen {
+  html[data-scheme=dark] {
+    color-scheme: dark;
+    --canvas: #0d171c;
+  }
+  html[data-scheme=dark] body {
+    --canvas: #0d171c;
+    --paper: #17252c;
+    --line: #32464e;
+    --ink: #edf6f5;
+    --muted: #adc1c6;
+    --nav: #0b262b;
+    --teal: #65dbc5;
+    --teal-dark: #9debd9;
+    --teal-soft: #203e3d;
+    --action: #116b61;
+    --action-hover: #10564f;
+    --amber: #f5c17d;
+    --coral: #ffa997;
+    --shadow: 0 8px 24px #0002;
+    --shadow-raised: 0 16px 44px #0005;
+  }
+  html[data-scheme=dark] body:has(> [data-event-theme=christmas]) {
+    --canvas: #0b1919; --paper: #142625; --line: #304944; --nav: #092827;
+    --teal: #76dfbe; --teal-dark: #9debd6; --teal-soft: #1c4039;
+    --action: #106550; --action-hover: #104e42; --event-accent: #ff9dae;
+  }
+  html[data-scheme=dark] body:has(> [data-event-theme=tet]) {
+    --canvas: #1c1217; --paper: #2b1d22; --line: #50353c; --nav: #401223;
+    --ink: #fff2e9; --muted: #d4b7b7; --teal: #ff9d91; --teal-dark: #ffbeb1;
+    --teal-soft: #49242e; --action: #a3273a; --action-hover: #842137; --event-accent: #ffac8e;
+  }
+  html[data-scheme=dark] body:has(> [data-event-theme=new-year]) {
+    --canvas: #101122; --paper: #1d1e35; --line: #393b59; --nav: #171538;
+    --ink: #f2f1ff; --muted: #bcbdd8; --teal: #bdaaff; --teal-dark: #d5c8ff;
+    --teal-soft: #332d57; --action: #6047b3; --action-hover: #4e3799; --event-accent: #c9b5ff;
+  }
+  html[data-scheme=dark] {
+    & ::selection { background: var(--teal-soft); color: var(--ink); }
+    & :focus-visible { outline-color: var(--teal); }
+    & :is(input,textarea,select,dialog,option) { color: var(--ink); background-color: var(--paper); }
+    & :is(input,textarea)::placeholder { color: var(--muted); }
+    & input:autofill { -webkit-text-fill-color: var(--ink); box-shadow: inset 0 0 0 100px var(--paper); }
+    & :is(.bg-white,[class~="bg-white/80"]) { background-color: var(--paper); }
+    & :is(.workspace-grid thead,.workspace-grid tbody tr:hover,[class*="hover:bg-[#f"]:hover) { background-color: var(--teal-soft); }
+    & :is([class~="text-[var(--paper)]"],[class~="text-[#17343a]"]) { color: var(--ink); }
+    & :is([class~="bg-[var(--teal)]"],[class~="bg-[var(--teal-dark)]"],
+      .ms-report .ms-heading a,.ms-report .ms-filter>button,.ms-range-trigger span:first-child,
+      .ms-picker .ms-dates button[aria-pressed=true],.ms-picker .ms-range-footer button[type=submit]) {
+      background: var(--action); color: white;
+    }
+    & body:has(> .event-decor) main:has(input[autocomplete="current-password"]) button[type=submit] {
+      background-image: linear-gradient(110deg,var(--action),var(--action-hover));
+    }
+    & :is([class*="hover:bg-[var(--teal-dark)]"],.ms-report .ms-heading a,.ms-report .ms-filter>button):hover {
+      background-color: var(--action-hover);
+    }
+    & .ms-up { color: #7ee4b7; }
+    & .ms-down { color: #ffac99; }
+    & .ms-kpis section:nth-child(2) { --accent: #b6acff; }
+    & .ms-kpis section:nth-child(3) { --accent: #7ee4b7; }
+    & .ms-kpis section:nth-child(4) { --accent: #ffac99; }
+    & :is([class~="bg-[#e8f6f2]"],
+      [class~="bg-[#fff4e5]"],
+      [class~="bg-[#f0edfa]"],
+      [class~="bg-[#eaf4f5]"],
+      [class~="bg-[#eef6f4]"],
+      [class~="bg-[#f6faf9]"],
+      [class~="bg-[#fff3e8]"],
+      [class~="bg-[#dff1ec]"],
+      [class~="bg-[#e5f3ef]"],
+      [class~="bg-[#dceee5]"],
+      [class~="bg-[#effaf6]"],
+      [class~="bg-[#fff3f0]"],
+      [class~="bg-[#f2f6f5]"],
+      [class~="bg-[#fff5ed]"],
+      [class~="bg-[#f5f8f7]"],
+      [class~="bg-[#f5f9f8]"],
+      [class~="bg-[#f0faf4]"],
+      [class~="bg-[#f2f3f3]"],
+      [class~="bg-[#f7fbfa]"],
+      [class~="bg-[#fff4e8]"],
+      [class~="bg-[#f0f5f4]"],
+      [class~="bg-[#fffcf7]"],
+      [class~="bg-[#e5f0e9]"],
+      [class~="bg-[#f4fbf9]"],
+      [class~="bg-[#e4f2ed]"],
+      [class~="bg-[#fbfdfc]"],
+      [class~="bg-[#fafcfc]"],
+      [class~="bg-[#eaf5f1]"],
+      [class~="bg-[#e6f4ef]"],
+      [class~="bg-[#f7edda]"],
+      [class~="bg-[#e9eff5]"],
+      [class~="bg-[#e2f0e8]"],
+      [class~="bg-[#e9e8f2]"],
+      [class~="bg-[#e6f0e2]"],
+      [class~="bg-[#f2ece9]"],
+      [class~="bg-[#f8e9e3]"],
+      [class~="bg-[#edf0ed]"],
+      [class~="bg-[#fff0ed]"],
+      [class~="bg-[#ffe2dc]"]) {
+      background-color: color-mix(in srgb,var(--paper) 91%,var(--teal));
+    }
+    & :is([class~="border-[#bfe2d7]"],[class~="border-[#b8dcd4]"],[class~="border-[#c9e6d8]"],[class~="border-[#cfd8d4]"]) { border-color: var(--line); }
+    & :is([class~="text-[#155d51]"],[class~="text-[#168174]"],[class~="text-[#176e62]"],[class~="text-[#1c675b]"],[class~="text-[#214b47]"],[class~="text-[#236d5f]"],[class~="text-[#41613d]"]) { color: #8ce5c6; }
+    & :is([class~="text-[#4f6266]"],[class~="text-[#517671]"],[class~="text-[#526267]"],[class~="text-[#53746f]"],[class~="text-[#849397]"],[class~="text-[#8da19e]"],[class~="text-[#98a6aa]"],[class~="text-[#99a5aa]"],[class~="text-[#9aa7aa]"],[class~="text-[#9aa5a9]"]) { color: var(--muted); }
+    & :is([class~="text-[#425d73]"],[class~="text-[#467d8a]"]) { color: #9ad8ed; }
+    & :is([class~="text-[#5a5179]"],[class~="text-[#7764ad]"]) { color: #c6b9fc; }
+    & :is([class~="text-[#a64f40]"],[class~="text-[#a94f3e]"],[class~="text-[#b34d3d]"],[class~="text-[#8e493d]"]) { color: #ffae9e; }
+    & :is([class~="bg-[#fff0ed]"],[class~="bg-[#fff3f0]"],[class~="bg-[#f8e9e3]"]) { background-color: #43272b; }
+    & [class~="border-[#f1c9c1]"] { border-color: #804943; }
+    & :is([class~="text-[#8c572d]"],[class~="text-[#9d612b]"],[class~="text-[#b1792f]"],[class~="text-[#b17532]"],[class~="text-[#b57b37]"],[class~="text-[#76551e]"],[class~="text-[#765950]"]) { color: #ffd095; }
+    & :is([class~="bg-[#fff4e5]"],[class~="bg-[#fff4e8]"],[class~="bg-[#fff5ed]"],[class~="bg-[#f7edda]"]) { background-color: #403020; }
+  }
+}
