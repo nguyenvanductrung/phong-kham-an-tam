@@ -14,6 +14,7 @@ public interface PatientService {
     boolean isLinkedTo(UUID patientId, UUID userId);
     PatientModels.PatientSummary findLinkedPatient(UUID userId);
     PatientModels.AccountLink linkAccount(UUID patientId, UUID userId, UUID actor, String trace);
+    PatientModels.AccountLink transferAccountLink(UUID patientId, UUID expectedUserId, UUID newUserId, UUID actor, String trace);
     PatientModels.AccountLink accountLink(UUID patientId);
     boolean hasDoctorGrant(UUID patientId, UUID doctorId);
 }

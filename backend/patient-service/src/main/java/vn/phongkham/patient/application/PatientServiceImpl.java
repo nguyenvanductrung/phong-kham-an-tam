@@ -78,6 +78,22 @@ public class PatientServiceImpl implements PatientService {
         catch(DuplicateKeyException ex) { throw new ApiException(HttpStatus.CONFLICT,"PATIENT_ACCOUNT_LINK_CONFLICT","Hồ sơ hoặc tài khoản đã được liên kết với tài khoản khác."); }
         dao.audit(actor,"PATIENT_ACCOUNT_LINKED",patientId,trace);return new PatientModels.AccountLink(true,userId);
     }
+    @Override @Transactional
+    public PatientModels.AccountLink transferAccountLink(UUID patientId,UUID expectedUserId,UUID newUserId,UUID actor,String trace) {
+        requireActive(dao.lock(patientId).orElseThrow(this::notFound));
+        UUID current=dao.findLinkedAccount(patientId).orElseThrow(()->new ApiException(HttpStatus.CONFLICT,"PATIENT_ACCOUNT_LINK_MISSING","Hồ sơ chưa có tài khoản cần chuyển."));
+        if(current.equals(newUserId))return new PatientModels.AccountLink(true,newUserId);
+        if(!current.equals(expectedUserId))throw new ApiException(HttpStatus.CONFLICT,"PATIENT_ACCOUNT_LINK_CHANGED","Tài khoản liên kết đã thay đổi; hãy chạy lại preflight trước khi tiếp tục.");
+        try {
+            if(dao.transferAccountLink(patientId,expectedUserId,newUserId,actor)!=1)
+                throw new ApiException(HttpStatus.CONFLICT,"PATIENT_ACCOUNT_LINK_CHANGED","Tài khoản liên kết đã thay đổi; hãy chạy lại preflight trước khi tiếp tục.");
+        } catch(DuplicateKeyException ex) {
+            throw new ApiException(HttpStatus.CONFLICT,"PATIENT_ACCOUNT_LINK_CONFLICT","Tài khoản bệnh nhân mới đã được liên kết với hồ sơ khác.");
+        }
+        String metadata="{\"previousUserId\":\""+expectedUserId+"\",\"newUserId\":\""+newUserId+"\"}";
+        dao.audit(actor,"PATIENT_ACCOUNT_LINK_TRANSFERRED",patientId,trace,metadata);
+        return new PatientModels.AccountLink(true,newUserId);
+    }
     @Override public PatientModels.AccountLink accountLink(UUID patientId) {
         findSummary(patientId);return dao.findLinkedAccount(patientId).map(id->new PatientModels.AccountLink(true,id)).orElse(new PatientModels.AccountLink(false,null));
     }

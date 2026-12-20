@@ -61,6 +61,14 @@ public class TreatmentPlanServiceImpl implements TreatmentPlanService {
     }
 
     @Transactional(readOnly=true)
+    public ClinicalModels.TreatmentPlan getByRecord(UUID recordId,UUID doctor){
+        if(dao.findOwnedRecord(recordId,doctor).isEmpty())throw notFound();
+        UUID planId;
+        try{planId=dao.findRecordPlan(recordId);}catch(org.springframework.dao.EmptyResultDataAccessException missing){throw new ApiException(HttpStatus.NOT_FOUND,"TREATMENT_PLAN_NOT_FOUND","Bệnh án chưa có kế hoạch điều trị.");}
+        return get(planId,doctor);
+    }
+
+    @Transactional(readOnly=true)
     public List<ClinicalModels.TreatmentPlan> publishedForPatient(UUID patientId){
         var plans=dao.listPublishedPlans(patientId);
         return plans.stream().map(plan->{

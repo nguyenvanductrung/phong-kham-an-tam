@@ -56,10 +56,14 @@ public class ClinicalRecordWriterImpl implements ClinicalRecordWriter {
     public ClinicalModels.ToothResponse addTooth(UUID id,ClinicalModels.ToothRequest request,UUID actor,String correlationId){
         requireDraftOwner(id,actor);
         if(!validFdi(request.toothNumber()))throw new ApiException(HttpStatus.BAD_REQUEST,"INVALID_FDI_TOOTH","Số răng không thuộc hệ FDI.");
+        Set<String> allowedConditions=Set.of("CARIES","MISSING","RESTORATION","HEALTHY","OTHER");
+        if(!allowedConditions.contains(request.conditionCode().trim().toUpperCase(Locale.ROOT)))throw new ApiException(HttpStatus.BAD_REQUEST,"INVALID_TOOTH_CONDITION","Tình trạng răng không hợp lệ.");
+        List<String> surfaces=request.surfaces()==null?List.of():request.surfaces();
+        if(new HashSet<>(surfaces).size()!=surfaces.size())throw new ApiException(HttpStatus.BAD_REQUEST,"DUPLICATE_TOOTH_SURFACE","Không chọn trùng mặt răng.");
         UUID toothId=UUID.randomUUID();
-        dao.insertTooth(toothId, id, request.toothNumber(), request.conditionCode().trim(), request.surfaces()==null?new String[0]:request.surfaces().toArray(String[]::new), blank(request.notes()));
+        dao.insertTooth(toothId, id, request.toothNumber(), request.conditionCode().trim().toUpperCase(Locale.ROOT), surfaces.toArray(String[]::new), blank(request.notes()));
         audit(actor,"DOCTOR","CLINICAL_TOOTH_RECORDED",toothId,correlationId);
-        return new ClinicalModels.ToothResponse(toothId,request.toothNumber(),request.conditionCode(),request.surfaces()==null?List.of():request.surfaces(),request.notes());
+        return new ClinicalModels.ToothResponse(toothId,request.toothNumber(),request.conditionCode().trim().toUpperCase(Locale.ROOT),surfaces,request.notes());
     }
 
     @Transactional
@@ -68,6 +72,7 @@ public class ClinicalRecordWriterImpl implements ClinicalRecordWriter {
         requireDraftOwner(id,actor);
         List<Integer> teeth=request.toothNumbers()==null?List.of():request.toothNumbers();
         if(teeth.stream().anyMatch(t->!validFdi(t)))throw new ApiException(HttpStatus.BAD_REQUEST,"INVALID_FDI_TOOTH","Số răng không thuộc hệ FDI.");
+        if(new HashSet<>(teeth).size()!=teeth.size())throw new ApiException(HttpStatus.BAD_REQUEST,"DUPLICATE_PROCEDURE_TOOTH","Không chọn trùng số răng trong thủ thuật.");
         var parent=dao.findProcedureParent(id);
         var quantity=request.quantity()==null?java.math.BigDecimal.ONE:request.quantity();
         var discount=request.discountAmount()==null?java.math.BigDecimal.ZERO:request.discountAmount();
@@ -95,7 +100,8 @@ public class ClinicalRecordWriterImpl implements ClinicalRecordWriter {
         if(!"SIGNED".equals(record.status()))throw new ApiException(HttpStatus.CONFLICT,"RECORD_MUST_BE_SIGNED","Chỉ bệnh án đã chốt mới phát hành được đơn thuốc.");
         UUID rxId=UUID.randomUUID();
         dao.insertPrescription(rxId, "RX-"+rxId.toString().substring(0,8).toUpperCase(), record.patientId(), recordId, actor, record.diagnosis(), blank(request.notes()));
-        for(var item:request.items())dao.insertPrescriptionItem(rxId, item.medicationName().trim(), item.dosage().trim(), item.route().trim(), item.frequency().trim(), item.durationDays(), item.quantity().trim(), blank(item.instructions()));
+        int sequence=0;
+        for(var item:request.items())dao.insertPrescriptionItem(UUID.randomUUID(),rxId,++sequence,item.medicationName().trim(), item.dosage().trim(), item.route().trim(), item.frequency().trim(), item.durationDays(), item.quantity().trim(), blank(item.instructions()));
         dao.issuePrescription(rxId);
         audit(actor,"DOCTOR","PRESCRIPTION_ISSUED",rxId,correlationId);
         return new ClinicalModels.PrescriptionResponse(rxId,"RX-"+rxId.toString().substring(0,8).toUpperCase(),Instant.now(),"ISSUED",request.items().size());
@@ -112,6 +118,20 @@ public class ClinicalRecordWriterImpl implements ClinicalRecordWriter {
     @Transactional(readOnly=true)
     public List<ClinicalModels.RecordResponse> history(UUID patientId,UUID doctorId,boolean signedOnly){
         return dao.listHistory(patientId, doctorId, doctorId, signedOnly);
+    }
+
+    @Transactional(readOnly=true)
+    public ClinicalModels.RecordPage listDoctorRecords(UUID doctor,Instant from,Instant to,String status,String kind,UUID patientId,String query,int page,int size){
+        int limit=size+1;
+        var rows=dao.listDoctorRecords(doctor,from,to,status,kind,patientId,query,limit,Math.multiplyExact(page,size));
+        boolean hasNext=rows.size()>size;
+        return new ClinicalModels.RecordPage(rows.stream().limit(size).toList(),page,size,hasNext);
+    }
+
+    @Transactional(readOnly=true)
+    public List<ClinicalModels.RecordSummary> relatedRecords(UUID id,UUID doctor){
+        get(id,doctor,Set.of("DOCTOR"));
+        return dao.listRelatedRecords(id,doctor);
     }
 
     @Transactional(readOnly=true)

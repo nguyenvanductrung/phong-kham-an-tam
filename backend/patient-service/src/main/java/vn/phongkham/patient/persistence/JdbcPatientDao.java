@@ -74,6 +74,10 @@ public class JdbcPatientDao implements PatientDao {
     @Override public void linkAccount(UUID patientId,UUID userId,UUID actor) {
         jdbc.update("INSERT INTO patient_account_links(patient_id,user_id,linked_by) VALUES (?,?,?)",patientId,userId,actor);
     }
+    @Override public int transferAccountLink(UUID patientId,UUID expectedUserId,UUID newUserId,UUID actor) {
+        return jdbc.update("UPDATE patient_account_links SET user_id=?,linked_at=now(),linked_by=? WHERE patient_id=? AND user_id=?",
+                newUserId,actor,patientId,expectedUserId);
+    }
     @Override public Optional<UUID> findLinkedAccount(UUID patientId) {
         return jdbc.query("SELECT user_id FROM patient_account_links WHERE patient_id=?",(rs,n)->rs.getObject(1,UUID.class),patientId).stream().findFirst();
     }
@@ -81,7 +85,10 @@ public class JdbcPatientDao implements PatientDao {
         return Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM patient_access_grants WHERE patient_id=? AND doctor_id=? AND expires_at>now() AND revoked_at IS NULL)",Boolean.class,patientId,doctorId));
     }
     @Override public void audit(UUID actor,String action,UUID patientId,String trace) {
-        jdbc.update("INSERT INTO patient_audit_events(actor_user_id,actor_label,action,patient_id,request_id,metadata) VALUES (?,?,?,?,?,?::jsonb)",actor,"USER:"+actor,action,patientId,trace,"{}");
+        audit(actor,action,patientId,trace,"{}");
+    }
+    @Override public void audit(UUID actor,String action,UUID patientId,String trace,String metadata) {
+        jdbc.update("INSERT INTO patient_audit_events(actor_user_id,actor_label,action,patient_id,request_id,metadata) VALUES (?,?,?,?,?,?::jsonb)",actor,"USER:"+actor,action,patientId,trace,metadata);
     }
     private static String blank(String value) { return value==null||value.isBlank()?null:value.trim(); }
 }

@@ -21,7 +21,15 @@ public class JdbcAuthDao implements AuthDao {
 
     @Override
     public int recordFailedLogin(UUID user) {
-        return jdbc.update("UPDATE users SET failed_login_count=failed_login_count+1, locked_until=CASE WHEN failed_login_count+1>=8 THEN now()+INTERVAL '15 minutes' ELSE locked_until END, updated_at=now() WHERE id=?", new Object[]{user});
+        // A failed attempt after an expired lock starts a new count.
+        return jdbc.update("""
+                UPDATE users SET
+                    failed_login_count = CASE WHEN locked_until IS NULL THEN failed_login_count + 1 ELSE 1 END,
+                    locked_until = CASE WHEN locked_until IS NULL AND failed_login_count + 1 >= 8
+                                        THEN now() + INTERVAL '15 minutes' END,
+                    updated_at = now()
+                WHERE id = ? AND (locked_until IS NULL OR locked_until <= now())
+                """, user);
     }
 
     @Override

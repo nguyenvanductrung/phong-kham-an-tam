@@ -15,6 +15,8 @@ public interface ClinicalRecordWriter {
     ClinicalModels.PrescriptionResponse issuePrescription(UUID recordId,ClinicalModels.IssuePrescriptionRequest request,UUID actor,String correlationId);
     ClinicalModels.RecordResponse get(UUID id,UUID actor,Set<String> roles);
     List<ClinicalModels.RecordResponse> history(UUID patientId,UUID doctorId,boolean signedOnly);
+    ClinicalModels.RecordPage listDoctorRecords(UUID doctor,java.time.Instant from,java.time.Instant to,String status,String kind,UUID patientId,String query,int page,int size);
+    List<ClinicalModels.RecordSummary> relatedRecords(UUID id,UUID doctor);
     ClinicalModels.RecordWorkspace workspaceByAppointment(UUID appointmentId,UUID actor);
     ClinicalModels.RecordWorkspace workspace(UUID id,UUID actor,Set<String> roles);
     List<ClinicalModels.PublishedRecord> publishedHistory(UUID patientId);

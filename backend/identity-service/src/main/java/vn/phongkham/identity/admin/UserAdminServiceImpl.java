@@ -8,8 +8,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.phongkham.common.ApiException;
+import vn.phongkham.common.RolePolicy;
 import java.util.List;
 import java.util.Set;
+import java.util.HashSet;
 import java.util.UUID;
 
 @Service
@@ -42,11 +44,39 @@ public class UserAdminServiceImpl implements UserAdminService {
         var current=findForUpdate(id);
         var roles=request.roles().stream().distinct().sorted().toList();
         validateRoles(roles,actorRoles);
+        if(!RolePolicy.isValid(current.roles()))throw new ApiException(HttpStatus.CONFLICT,"ACCOUNT_REQUIRES_REMEDIATION","Tài khoản đang có dữ liệu vai trò cũ không hợp lệ; cần xử lý bằng quy trình tách tài khoản.");
+        if(RolePolicy.isPatientAccount(current.roles())!=RolePolicy.isPatientAccount(roles))throw new ApiException(HttpStatus.CONFLICT,"ACCOUNT_GROUP_CHANGE_REQUIRES_NEW_ACCOUNT","Không thể chuyển nhóm bệnh nhân/nhân viên bằng sửa vai trò. Hãy tạo tài khoản riêng.");
         if(!actorRoles.contains("SUPER_ADMIN") && current.roles().contains("SUPER_ADMIN"))throw forbidden();
         if(current.roles().contains("SUPER_ADMIN")&&!roles.contains("SUPER_ADMIN"))requireAnotherActiveSuperAdmin(id);
         dao.deleteUserRoles(id);
         for(String role:roles)dao.insertReplacementRole(id, role, actor);
         audit(actor,actorRoles,"USER_ROLES_UPDATED",id,trace);
+        return find(id);
+    }
+
+    @Transactional
+    public UserAdminModels.UserResponse remediateMixedPatientRoles(UUID id,UserAdminModels.PatientRoleRemediationRequest request,UUID actor,Set<String> actorRoles,String trace){
+        if(!actorRoles.contains("SUPER_ADMIN"))throw forbidden();
+        var current=findForUpdate(id);
+        var expected=new HashSet<>(request.expectedRoles());
+        var staff=new HashSet<>(request.staffRoles());
+        if(expected.size()!=request.expectedRoles().size()||staff.size()!=request.staffRoles().size()
+                ||!expected.contains("PATIENT")||expected.stream().noneMatch(RolePolicy.STAFF_ROLES::contains)
+                ||expected.stream().anyMatch(role->!RolePolicy.ALL_ROLES.contains(role))
+                ||staff.isEmpty()||staff.stream().anyMatch(role->!RolePolicy.STAFF_ROLES.contains(role)))
+            throw new ApiException(HttpStatus.BAD_REQUEST,"INVALID_PATIENT_ROLE_REMEDIATION","Mapping vai trò xử lý không hợp lệ.");
+        var currentRoles=new HashSet<>(current.roles());
+        if(currentRoles.equals(staff))return current;
+        if(!currentRoles.equals(expected)||RolePolicy.isValid(current.roles())||!currentRoles.contains("PATIENT"))
+            throw new ApiException(HttpStatus.CONFLICT,"ACCOUNT_ROLES_CHANGED","Vai trò tài khoản đã thay đổi; hãy chạy lại preflight trước khi tiếp tục.");
+        var derivedStaff=new HashSet<>(currentRoles);derivedStaff.remove("PATIENT");
+        if(!derivedStaff.equals(staff)||!RolePolicy.isValid(staff))
+            throw new ApiException(HttpStatus.BAD_REQUEST,"INVALID_PATIENT_ROLE_REMEDIATION","Chỉ được loại bỏ PATIENT khỏi đúng tập vai trò nhân viên đã xác nhận.");
+        dao.deleteUserRoles(id);
+        staff.stream().sorted().forEach(role->dao.insertReplacementRole(id,role,actor));
+        dao.revokeUserTokens(id);
+        audit(actor,actorRoles,"MIXED_PATIENT_ACCOUNT_REMEDIATED",id,trace,
+                "{\"previousRoles\":\""+String.join(",",expected.stream().sorted().toList())+"\",\"roles\":\""+String.join(",",staff.stream().sorted().toList())+"\"}");
         return find(id);
     }
 
@@ -73,7 +103,10 @@ public class UserAdminServiceImpl implements UserAdminService {
     }
     private void validateRoles(List<String> roles,Set<String> actorRoles){
         Set<String> allowed=actorRoles.contains("SUPER_ADMIN")?ALL_ROLES:MANAGER_ROLES;
-        if(roles.isEmpty()||roles.stream().anyMatch(role->!ALL_ROLES.contains(role)||!allowed.contains(role)))throw new ApiException(HttpStatus.BAD_REQUEST,"INVALID_ROLE_ASSIGNMENT","Vai trò được chọn không hợp lệ hoặc vượt quyền quản lý.");
+        var requested=new HashSet<>(roles);
+        if(roles.size()!=requested.size())throw new ApiException(HttpStatus.BAD_REQUEST,"INVALID_ROLE_ASSIGNMENT","Vai trò bị lặp; hãy chọn mỗi vai trò một lần.");
+        if(requested.isEmpty()||requested.stream().anyMatch(role->!ALL_ROLES.contains(role)||!allowed.contains(role)))throw new ApiException(HttpStatus.BAD_REQUEST,"INVALID_ROLE_ASSIGNMENT","Vai trò được chọn không hợp lệ hoặc vượt quyền quản lý.");
+        if(!RolePolicy.isValid(requested))throw new ApiException(HttpStatus.BAD_REQUEST,"INCOMPATIBLE_ROLE_COMBINATION","Tài khoản chỉ được có PATIENT hoặc một hay nhiều vai trò nhân viên.");
     }
     private void requireAnotherActiveSuperAdmin(UUID target){
         int count=dao.countOtherActiveSuperAdmins(target);
@@ -81,6 +114,9 @@ public class UserAdminServiceImpl implements UserAdminService {
     }
     private void audit(UUID actor,Set<String> roles,String action,UUID target,String trace){
         dao.insertAudit(actor, roles.toString(), action, target, trace, "{}");
+    }
+    private void audit(UUID actor,Set<String> roles,String action,UUID target,String trace,String metadata){
+        dao.insertAudit(actor, roles.toString(), action, target, trace, metadata);
     }
     private ApiException notFound(){return new ApiException(HttpStatus.NOT_FOUND,"USER_NOT_FOUND","Không tìm thấy tài khoản.");}
     private ApiException forbidden(){return new ApiException(HttpStatus.FORBIDDEN,"FORBIDDEN","Bạn không có quyền quản lý tài khoản này.");}
