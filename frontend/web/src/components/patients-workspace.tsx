@@ -24,8 +24,8 @@ const schema=z.object({fullName:z.string().trim().min(2,"Nhập ít nhất 2 ký
 const appointmentStatus:Record<string,string>={BOOKED:"Đã đặt",CONFIRMED:"Đã xác nhận",ARRIVED:"Đã tiếp đón",IN_PROGRESS:"Đang khám",COMPLETED:"Hoàn tất",CANCELLED:"Đã hủy",NO_SHOW:"Không đến"};
 type Values=z.infer<typeof schema>;
 
-export function PatientsWorkspace(){
-  const api=useApi();const qc=useQueryClient();const session=useSession();const canManageAccounts=session.roles.some(role=>["SUPER_ADMIN","CLINIC_MANAGER"].includes(role));const [status,setStatus]=useState<"ACTIVE"|"ARCHIVED"|"ALL">("ACTIVE");const [search,setSearch]=useState("");const [accountSearch,setAccountSearch]=useState("");const debouncedSearch=useDebouncedValue(search);const debouncedAccountSearch=useDebouncedValue(accountSearch);const [selected,setSelected]=useState<Patient|null>(null);const [createOpen,setCreateOpen]=useState(false);const [selectedAccount,setSelectedAccount]=useState<Account|null>(null);const [linkNotice,setLinkNotice]=useState("");
+export function PatientsWorkspace({ openCreate = false, initialSearch = "" }: { openCreate?: boolean; initialSearch?: string }){
+  const api=useApi();const qc=useQueryClient();const session=useSession();const canManageAccounts=session.roles.some(role=>["SUPER_ADMIN","CLINIC_MANAGER"].includes(role));const [status,setStatus]=useState<"ACTIVE"|"ARCHIVED"|"ALL">("ACTIVE");const [search,setSearch]=useState(initialSearch);const [accountSearch,setAccountSearch]=useState("");const debouncedSearch=useDebouncedValue(search);const debouncedAccountSearch=useDebouncedValue(accountSearch);const [selected,setSelected]=useState<Patient|null>(null);const [createOpen,setCreateOpen]=useState(openCreate);const [selectedAccount,setSelectedAccount]=useState<Account|null>(null);const [linkNotice,setLinkNotice]=useState("");
   const [page,setPage]=useState(0);
   const [pageSize,setPageSize]=useState(50);
   const searchPending=search!==debouncedSearch;

@@ -25,6 +25,8 @@ public class DemoSeed {
             addUser(jdbc, passwordEncoder, "doctor@antam.local", "Bác sĩ demo", "DOCTOR", demoPassword);
             addUser(jdbc, passwordEncoder, "patient@antam.local", "Bệnh nhân demo", "PATIENT", demoPassword);
             addUser(jdbc, passwordEncoder, "manager@antam.local", "Quản lý demo", "CLINIC_MANAGER", demoPassword);
+            addUser(jdbc, passwordEncoder, "admin@antam.local", "Quản trị hệ thống demo", "SUPER_ADMIN", demoPassword);
+            addUser(jdbc, passwordEncoder, "assistant@antam.local", "Phụ tá demo", "ASSISTANT", demoPassword);
         };
     }
 

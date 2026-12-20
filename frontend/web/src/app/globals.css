@@ -39,6 +39,79 @@
 }
 
 .workspace-grid { background: var(--canvas); }
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  vertical-align: middle;
+  color: var(--ink);
+}
+.brand-lockup-inverse { color: #fff; }
+.brand-mark {
+  position: relative;
+  display: inline-grid;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  place-items: center;
+  border: 1px solid #c7ddd2;
+  border-radius: 15px;
+  background: linear-gradient(145deg, #f4f8ee, #dceee3);
+  box-shadow: inset 0 1px 0 #ffffffb3, 0 2px 5px #102e2520;
+}
+.brand-mark > svg { display: block; width: 88%; height: 88%; }
+.brand-wordmark { display: flex; flex-direction: column; gap: 3px; white-space: nowrap; }
+.brand-name { font-size: 16px; font-weight: 750; line-height: 1.1; letter-spacing: .13em; }
+.brand-description { color: var(--muted); font-size: 10px; font-weight: 650; line-height: 1.2; letter-spacing: .22em; }
+.brand-lockup-inverse .brand-description { color: #b9d5cc; }
+.brand-lockup-compact { gap: 9px; }
+.brand-lockup-compact .brand-mark { width: 38px; height: 38px; border-radius: 13px; }
+.brand-lockup-compact .brand-name { font-size: 14px; }
+.brand-lockup-compact .brand-description { font-size: 9px; }
+.role-workspace {
+  color: var(--ink);
+  --role-accent: #18796f;
+}
+.role-workspace[data-role="DOCTOR"] { --role-accent: #35689d; }
+.role-workspace[data-role="ASSISTANT"] { --role-accent: #397955; }
+.role-workspace[data-role="CLINIC_MANAGER"] { --role-accent: #72549b; }
+.role-workspace[data-role="SUPER_ADMIN"] { --role-accent: #536b80; }
+.role-workspace[data-role="PATIENT"] { --role-accent: #287d78; }
+.role-dashboard-heading {
+  border-left: 4px solid var(--role-accent);
+  padding-left: 16px;
+}
+.role-dashboard-heading .eyebrow { color: var(--role-accent); }
+html[data-scheme="dark"] .role-dashboard-heading .eyebrow { color: color-mix(in srgb, var(--role-accent) 45%, var(--ink)); }
+.workspace-theme-picker { display: grid; gap: 6px; padding-bottom: 8px; font-size: 12px; }
+.workspace-theme-picker svg { display: none; }
+.workspace-theme-picker select {
+  min-height: 40px;
+  border: 1px solid #ffffff40;
+  border-radius: 10px;
+  padding: 6px 8px;
+  background: #23464a;
+  color: white;
+}
+.role-action {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--teal);
+  border-radius: 12px;
+  padding: 10px 16px;
+  background: var(--teal);
+  color: white;
+  font-size: 14px;
+  font-weight: 700;
+}
+.role-action:hover { background: var(--teal-dark); }
+html[data-scheme="dark"] .role-action:not(.secondary) { background: var(--action); color: white; border-color: var(--action); }
+html[data-scheme="dark"] .role-action:not(.secondary):hover { background: var(--action-hover); }
+.role-action.secondary { border-color: var(--line); background: var(--paper); color: var(--ink); }
+.role-action.secondary:hover { border-color: var(--teal); color: var(--teal-dark); }
 .soft-card {
   border: 1px solid var(--line);
   background: var(--paper);
