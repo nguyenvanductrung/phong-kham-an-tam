@@ -1,9 +1,10 @@
 "use client";
 
+import { Appearance } from "./appearance";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
-import { Activity, CalendarDays, ChevronRight, ClipboardList, LayoutDashboard, LogOut, Menu, Settings2, ShieldCheck, Stethoscope, UsersRound, X } from "lucide-react";
+import { Activity, ChartColumn, CalendarDays, ChevronRight, ClipboardList, LayoutDashboard, LogOut, Menu, Settings2, ShieldCheck, Stethoscope, UsersRound, X } from "lucide-react";
 import { useState } from "react";
 import { SessionProvider, type SessionView } from "@/components/session-context";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { cn } from "@/lib/utils";
 
 const staffNav = [
   { href: "/dashboard", label: "Tổng quan", icon: LayoutDashboard },
+  { href: "/statistics", label: "Thống kê", icon: ChartColumn },
   { href: "/patients", label: "Bệnh nhân", icon: UsersRound },
   { href: "/appointments", label: "Lịch hẹn", icon: CalendarDays },
   { href: "/clinical", label: "Bệnh án", icon: Stethoscope },
@@ -28,6 +30,7 @@ export function AppShell({session,children}:{session:SessionView;children:React.
   const pathname=usePathname();const router=useRouter();const queryClient=useQueryClient();const [mobileOpen,setMobileOpen]=useState(false);const isPatient=session.roles.includes("PATIENT");
   const roleSet=new Set(session.roles);
   const nav=isPatient?patientNav:staffNav.filter(item=>
+    (item.href!=="/statistics"||roleSet.has("CLINIC_MANAGER"))&&
     (item.href!=="/patients"||["SUPER_ADMIN","CLINIC_MANAGER","RECEPTIONIST"].some(role=>roleSet.has(role)))&&
     (item.href!=="/clinical"||roleSet.has("DOCTOR"))&&
     (item.href!=="/catalog"||["SUPER_ADMIN","CLINIC_MANAGER"].some(role=>roleSet.has(role)))&&
@@ -58,7 +61,7 @@ export function AppShell({session,children}:{session:SessionView;children:React.
     {mobileOpen?<div className="fixed inset-0 z-40 bg-[#122b2e]/45 lg:hidden" role="presentation" onClick={()=>setMobileOpen(false)}><div className="relative h-full w-[min(300px,86vw)]" onClick={e=>e.stopPropagation()}><Button variant="ghost" size="icon" className="absolute right-2 top-4 z-10 text-white hover:bg-white/10 hover:text-white" onClick={()=>setMobileOpen(false)} aria-label="Đóng menu"><X size={18}/></Button>{sidebar}</div></div>:null}
     <div className="min-w-0"><header className="sticky top-0 z-20 flex h-[76px] items-center justify-between border-b border-[var(--line)] bg-[var(--paper)]/95 px-4 backdrop-blur-sm lg:px-8">
       <div className="flex items-center gap-3"><Button variant="ghost" size="icon" className="lg:hidden" onClick={()=>setMobileOpen(true)} aria-label="Mở menu"><Menu size={19}/></Button><div><p className="text-xs text-[var(--muted)]">Phòng khám / {current?.label??"Không gian làm việc"}</p><p className="mt-1 text-sm font-bold">{current?.label??"Nha khoa An Tâm"}</p></div></div>
-      <div className="flex items-center gap-3"><div className="hidden text-right sm:block"><p className="text-xs font-bold">{session.fullName}</p><p className="mt-1 text-[10px] text-[var(--muted)]">{roleLabels[session.roles[0]]??"Nhân viên"}</p></div><div className="flex size-10 items-center justify-center rounded-2xl bg-[#e5f3ef] text-xs font-bold text-[#176e62]">{initials}</div><Button variant="ghost" size="icon" className="hidden sm:inline-flex" onClick={logout} aria-label="Đăng xuất"><LogOut size={17}/></Button></div>
+      <div className="flex items-center gap-3"><Appearance/><div className="hidden text-right sm:block"><p className="text-xs font-bold">{session.fullName}</p><p className="mt-1 text-[10px] text-[var(--muted)]">{roleLabels[session.roles[0]]??"Nhân viên"}</p></div><div className="flex size-10 items-center justify-center rounded-2xl bg-[#e5f3ef] text-xs font-bold text-[#176e62]">{initials}</div><Button variant="ghost" size="icon" className="hidden sm:inline-flex" onClick={logout} aria-label="Đăng xuất"><LogOut size={17}/></Button></div>
     </header><main className="workspace-grid min-h-[calc(100vh-76px)] p-4 pb-24 lg:p-8 lg:pb-10">{children}</main></div>
     <nav className="fixed inset-x-3 bottom-3 z-30 grid grid-cols-3 gap-1 rounded-[20px] border border-[var(--line)] bg-[var(--paper)] p-2 shadow-[var(--shadow-raised)] lg:hidden" aria-label="Điều hướng nhanh trên điện thoại">{nav.slice(0,3).map(({href,label,icon:Icon})=><Link key={href} href={href} prefetch={false} className={cn("focus-ring flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-semibold",pathname===href?"bg-[var(--teal-soft)] text-[var(--teal-dark)]":"text-[var(--muted)]")}><Icon size={17}/>{label}</Link>)}</nav>
   </div></SessionProvider>;

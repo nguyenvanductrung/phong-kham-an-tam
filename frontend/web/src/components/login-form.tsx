@@ -1,5 +1,6 @@
 "use client";
 
+import { Appearance } from "./appearance";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -29,7 +30,7 @@ export function LoginForm(){
     </section>
     <section className="flex min-h-screen items-center justify-center px-5 py-12 sm:px-10"><div className="w-full max-w-[420px]">
       <div className="mb-10 flex items-center gap-3 lg:hidden"><div className="relative flex size-10 items-center justify-center rounded-[15px] bg-[#e5f0e9] text-[var(--teal-dark)]"><Activity size={21}/><span className="absolute -bottom-1 -right-1 size-2.5 rounded-full border-2 border-[var(--paper)] bg-[var(--coral)]"/></div><div><div className="text-sm font-bold tracking-[.16em]">AN TÂM</div><div className="mt-0.5 text-[10px] font-semibold tracking-[.16em] text-[var(--muted)]">NHA KHOA</div></div></div>
-      <div className="mb-8"><p className="eyebrow">Chào mừng bạn</p><h2 className="mt-3 text-[32px] font-semibold tracking-[-.04em]">Đăng nhập hệ thống</h2><p className="mt-2 text-sm leading-6 text-[var(--muted)]">Dùng tài khoản được phòng khám cấp để tiếp tục.</p></div>
+      <Appearance/><div className="mb-8"><p className="eyebrow">Chào mừng bạn</p><h2 className="mt-3 text-[32px] font-semibold tracking-[-.04em]">Đăng nhập hệ thống</h2><p className="mt-2 text-sm leading-6 text-[var(--muted)]">Dùng tài khoản được phòng khám cấp để tiếp tục.</p></div>
       <form className="grid gap-5" onSubmit={handleSubmit(submit)} noValidate>
         <Field label="Email" error={errors.email?.message}><Input type="email" autoComplete="username" placeholder="ten@phongkham.vn" {...register("email")}/></Field>
         <Field label="Mật khẩu" error={errors.password?.message}><Input type="password" autoComplete="current-password" placeholder="Nhập mật khẩu" {...register("password")}/></Field>
