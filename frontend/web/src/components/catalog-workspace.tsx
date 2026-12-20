@@ -20,10 +20,10 @@ const roomNames: Record<string, string> = { EXAMINATION: "Điều trị", XRAY: 
 const leaveNames: Record<string, string> = { PENDING: "Chờ duyệt", APPROVED: "Đã duyệt", REJECTED: "Từ chối", CANCELLED: "Đã hủy" };
 const inputClass = "focus-ring min-h-10 w-full rounded-xl border border-[var(--line)] bg-white px-3 text-sm";
 
-export function CatalogWorkspace() {
+export function CatalogWorkspace({ initialTab = "services" }: { initialTab?: Tab }) {
   const api = useApi();
   const cache = useQueryClient();
-  const [tab, setTab] = useState<Tab>("services");
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [editingService, setEditingService] = useState<Service | null>(null);
   const [editingChair, setEditingChair] = useState<Chair | null>(null);
   const [message, setMessage] = useState("");

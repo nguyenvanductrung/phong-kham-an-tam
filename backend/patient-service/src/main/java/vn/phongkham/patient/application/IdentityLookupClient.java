@@ -17,7 +17,7 @@ public class IdentityLookupClient {
     public void requirePatientAccount(UUID userId,String token){
         try{
             UserSummary user=client.get().uri("/api/v1/admin/users/{id}",userId).header("Authorization","Bearer "+token).retrieve().body(UserSummary.class);
-            if(user==null||!user.status().equals("ACTIVE")||!Arrays.asList(user.roles()).contains("PATIENT"))throw invalid();
+            if(user==null||!user.status().equals("ACTIVE")||user.roles()==null||!Arrays.asList(user.roles()).equals(java.util.List.of("PATIENT")))throw invalid();
         }catch(org.springframework.web.client.HttpClientErrorException.Forbidden ex){throw new ApiException(HttpStatus.FORBIDDEN,"ACCOUNT_LINK_FORBIDDEN","Bạn không có quyền gắn tài khoản bệnh nhân này.");}
         catch(org.springframework.web.client.HttpClientErrorException.NotFound ex){throw invalid();}
         catch(RestClientException ex){throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,"IDENTITY_SERVICE_UNAVAILABLE","Chưa thể xác minh tài khoản. Vui lòng thử lại.");}

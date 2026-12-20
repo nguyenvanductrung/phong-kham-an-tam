@@ -18,7 +18,9 @@ public interface PatientDao {
     boolean isLinkedTo(UUID patientId, UUID userId);
     Optional<UUID> findLinkedPatient(UUID userId);
     void linkAccount(UUID patientId, UUID userId, UUID actor);
+    int transferAccountLink(UUID patientId, UUID expectedUserId, UUID newUserId, UUID actor);
     Optional<UUID> findLinkedAccount(UUID patientId);
     boolean hasDoctorGrant(UUID patientId, UUID doctorId);
     void audit(UUID actor, String action, UUID patientId, String trace);
+    void audit(UUID actor, String action, UUID patientId, String trace, String metadata);
 }

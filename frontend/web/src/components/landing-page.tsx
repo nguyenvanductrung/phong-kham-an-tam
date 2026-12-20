@@ -1,4 +1,5 @@
 import { Appearance } from "./appearance";
+import { BrandLockup } from "./brand-lockup";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, Check, FileText, LockKeyhole, Menu, Search, ShieldCheck, Sparkles } from "lucide-react";
 import type { ReactNode, SVGProps } from "react";
@@ -60,9 +61,8 @@ export function LandingPage({ session }: { session: LandingSession }) {
     <div className="min-h-screen bg-[var(--canvas)] text-[15px] leading-relaxed text-[var(--ink)]">
       <header className="sticky top-0 z-20 border-b border-[var(--line)] bg-[var(--paper)]/95 backdrop-blur">
         <nav aria-label="Điều hướng chính" className="mx-auto flex max-w-[1200px] items-center gap-2 px-3 py-3.5 sm:gap-4 sm:px-6 xl:gap-6">
-          <Link href="/" className="focus-ring flex items-center gap-2.5 rounded-lg whitespace-nowrap text-sm sm:text-[17px] font-bold text-[var(--ink)]">
-            <span className="inline-flex size-[38px] items-center justify-center rounded-xl bg-[var(--teal)] text-[var(--paper)]"><ToothIcon size={20} /></span>
-            Nha khoa An Tâm
+          <Link href="/" aria-label="Nha khoa An Tâm" className="focus-ring rounded-lg text-[var(--ink)]">
+            <BrandLockup compact />
           </Link>
           <div className="ml-auto hidden items-center gap-5 text-sm font-medium xl:flex">
             {navLinks.map((link) => <a key={link.href} href={link.href} className="focus-ring rounded hover:text-[var(--teal-dark)]">{link.label}</a>)}

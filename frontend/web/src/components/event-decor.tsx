@@ -369,20 +369,34 @@ function runFestival(canvas: HTMLCanvasElement, theme: Occasion, route: string) 
   };
 }
 
+export function EventThemePicker() {
+  const mode = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  return <label className="workspace-theme-picker">
+    <Palette aria-hidden="true" size={16}/>
+    <span>Giao diện sự kiện</span>
+    <select aria-label="Giao diện sự kiện" value={mode} onChange={event => selectTheme(event.target.value)}>
+      <option value="auto">Tự động</option>
+      {eventThemeOptions.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+    </select>
+  </label>;
+}
+
 export function EventDecor() {
   const mode = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const calendar = useSyncExternalStore(watchCalendar, getCalendarSnapshot, getServerCalendar);
   const theme = mode === "auto" ? calendar : mode;
   const surface = useRef<HTMLCanvasElement>(null);
   const route = usePathname();
+  const workspace = ["/dashboard", "/appointments", "/patients", "/clinical", "/catalog", "/accounts", "/statistics", "/portal", "/records"]
+    .some(path => route === path || route.startsWith(`${path}/`));
   useEffect(() => {
-    if (surface.current && theme !== "default") return runFestival(surface.current,theme,route);
-  },[theme,route]);
+    if (!workspace && surface.current && theme !== "default") return runFestival(surface.current,theme,route);
+  },[theme,route,workspace]);
 
 
   return (
     <>
-      <div className="event-theme-picker">
+      {!workspace && <div className="event-theme-picker">
         <Palette aria-hidden="true" size={16} />
         <span className="sr-only">Giao diện sự kiện</span>
         <select aria-label="Giao diện sự kiện" value={mode} onChange={event => selectTheme(event.target.value)}>
@@ -392,8 +406,8 @@ export function EventDecor() {
           ))}
         </select>
 
-      </div>
-      {theme !== "default" && <canvas key={"fx-"+theme} className="event-sky" aria-hidden="true" ref={surface} />}
+      </div>}
+      {!workspace && theme !== "default" && <canvas key={"fx-"+theme} className="event-sky" aria-hidden="true" ref={surface} />}
       {theme !== "default" && (
         <div key={theme} className="event-decor" data-event-theme={theme} aria-hidden="true" />
       )}

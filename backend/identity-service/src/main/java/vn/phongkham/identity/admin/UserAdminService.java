@@ -10,6 +10,7 @@ public interface UserAdminService {
     UserAdminModels.UserResponse get(UUID id);
     UserAdminModels.UserResponse create(UserAdminModels.CreateUserRequest request,UUID actor,Set<String> actorRoles,String trace);
     UserAdminModels.UserResponse updateRoles(UUID id,UserAdminModels.RolesRequest request,UUID actor,Set<String> actorRoles,String trace);
+    UserAdminModels.UserResponse remediateMixedPatientRoles(UUID id,UserAdminModels.PatientRoleRemediationRequest request,UUID actor,Set<String> actorRoles,String trace);
     UserAdminModels.UserResponse updateStatus(UUID id,UserAdminModels.StatusRequest request,UUID actor,Set<String> actorRoles,String trace);
 
 }

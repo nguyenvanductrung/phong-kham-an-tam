@@ -416,6 +416,21 @@ body:has(> .event-decor) aside:has(> nav[aria-label="Điều hướng chính"]) 
 body:has(> .event-decor) aside:has(> nav[aria-label="Điều hướng chính"]) > * {
   flex-shrink:0;
 }
+body:has(> .event-decor) header nav a[href="/"] > .brand-lockup::after {
+  content:none;
+}
+body:is(:has(> [data-event-theme="tet"]), :has(> [data-event-theme="christmas"])) .brand-mark::after {
+  content:"";
+  position:absolute;
+  pointer-events:none;
+  z-index:2;
+  width:62%;
+  height:43%;
+  top:-26%;
+  left:19%;
+  background:var(--hat) center / contain no-repeat;
+  filter:drop-shadow(0 1px 1px #102e2533);
+}
 @media (min-width:64rem) {
   body:has(> .event-decor) aside:has(> nav[aria-label="Điều hướng chính"]) {
     position:sticky;

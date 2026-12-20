@@ -27,6 +27,11 @@ public class UserAdminController {
     public UserAdminModels.UserResponse roles(@PathVariable UUID id,@Valid @RequestBody UserAdminModels.RolesRequest body,@AuthenticationPrincipal Jwt jwt,HttpServletRequest request){
         Set<String> roles=roles(jwt);requireManager(jwt);return users.updateRoles(id,body,actor(jwt),roles,trace(request));
     }
+    @PutMapping("/{id}/patient-role-remediation")
+    public UserAdminModels.UserResponse remediatePatientRole(@PathVariable UUID id,@Valid @RequestBody UserAdminModels.PatientRoleRemediationRequest body,@AuthenticationPrincipal Jwt jwt,HttpServletRequest request){
+        Set<String> roles=roles(jwt);if(!roles.contains("SUPER_ADMIN"))throw new ApiException(HttpStatus.FORBIDDEN,"FORBIDDEN","Chỉ SUPER_ADMIN được xử lý tài khoản bệnh nhân/nhân viên cũ.");
+        return users.remediateMixedPatientRoles(id,body,actor(jwt),roles,trace(request));
+    }
     @PutMapping("/{id}/status")
     public UserAdminModels.UserResponse status(@PathVariable UUID id,@Valid @RequestBody UserAdminModels.StatusRequest body,@AuthenticationPrincipal Jwt jwt,HttpServletRequest request){
         Set<String> roles=roles(jwt);requireManager(jwt);return users.updateStatus(id,body,actor(jwt),roles,trace(request));

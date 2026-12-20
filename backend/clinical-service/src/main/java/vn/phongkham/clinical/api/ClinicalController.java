@@ -20,6 +20,7 @@ import vn.phongkham.common.ApiException;
 import vn.phongkham.common.CorrelationIdFilter;
 import java.util.Set;
 import java.util.UUID;
+import java.time.Instant;
 import java.nio.charset.StandardCharsets;
 
 @RestController
@@ -63,8 +64,24 @@ public class ClinicalController {
     }
     @GetMapping("/records/{id}")
     public ClinicalModels.RecordResponse get(@PathVariable UUID id,@AuthenticationPrincipal Jwt jwt){return records.get(id,actor(jwt),roles(jwt));}
+    @GetMapping("/records")
+    public ClinicalModels.RecordPage listRecords(@RequestParam(required=false) Instant from,@RequestParam(required=false) Instant to,
+            @RequestParam(required=false) String status,@RequestParam(required=false) String kind,@RequestParam(required=false) UUID patientId,
+            @RequestParam(required=false) String q,@RequestParam(defaultValue="0") @jakarta.validation.constraints.Min(0) @jakarta.validation.constraints.Max(100000) int page,
+            @RequestParam(defaultValue="20") @jakarta.validation.constraints.Min(1) @jakarta.validation.constraints.Max(100) int size,@AuthenticationPrincipal Jwt jwt){
+        requireRole(jwt,"DOCTOR");
+        if(page<0||page>100000||size<1||size>100)throw new ApiException(HttpStatus.BAD_REQUEST,"INVALID_PAGE","Trang phải từ 0 đến 100000 và kích thước từ 1 đến 100.");
+        if(from!=null&&to!=null&&!from.isBefore(to))throw new ApiException(HttpStatus.BAD_REQUEST,"INVALID_DATE_RANGE","Ngày bắt đầu phải trước ngày kết thúc.");
+        if(from!=null&&to!=null&&java.time.Duration.between(from,to).toDays()>3660)throw new ApiException(HttpStatus.BAD_REQUEST,"INVALID_DATE_RANGE","Khoảng thời gian tìm kiếm tối đa là 10 năm.");
+        if(status!=null&&!Set.of("DRAFT","SIGNED").contains(status))throw new ApiException(HttpStatus.BAD_REQUEST,"INVALID_RECORD_STATUS","Trạng thái bệnh án không hợp lệ.");
+        if(kind!=null&&!Set.of("ORIGINAL","AMENDMENT").contains(kind))throw new ApiException(HttpStatus.BAD_REQUEST,"INVALID_RECORD_KIND","Loại bệnh án không hợp lệ.");
+        if(q!=null&&q.length()>100)throw new ApiException(HttpStatus.BAD_REQUEST,"INVALID_SEARCH_QUERY","Từ khóa tối đa 100 ký tự.");
+        return records.listDoctorRecords(actor(jwt),from,to,status,kind,patientId,q==null||q.isBlank()?null:q.trim(),page,size);
+    }
     @GetMapping("/records/{id}/workspace")
     public ClinicalModels.RecordWorkspace workspace(@PathVariable UUID id,@AuthenticationPrincipal Jwt jwt){return records.workspace(id,actor(jwt),roles(jwt));}
+    @GetMapping("/records/{id}/related")
+    public Object related(@PathVariable UUID id,@AuthenticationPrincipal Jwt jwt){requireRole(jwt,"DOCTOR");return records.relatedRecords(id,actor(jwt));}
     @GetMapping("/appointments/{appointmentId}/record")
     public ClinicalModels.RecordWorkspace appointmentRecord(@PathVariable UUID appointmentId,@AuthenticationPrincipal Jwt jwt){
         requireRole(jwt,"DOCTOR");var appointment=scheduling.requireAppointment(appointmentId,jwt.getTokenValue());
@@ -122,6 +139,11 @@ public class ClinicalController {
     public ClinicalModels.TreatmentPlan createTreatmentPlan(@PathVariable UUID id,@Valid @RequestBody ClinicalModels.CreateTreatmentPlanRequest body,
             @AuthenticationPrincipal Jwt jwt,HttpServletRequest request){
         requireRole(jwt,"DOCTOR");return treatmentPlans.create(id,body.title(),actor(jwt),correlation(request));
+    }
+
+    @GetMapping("/records/{id}/treatment-plan")
+    public ClinicalModels.TreatmentPlan treatmentPlanForRecord(@PathVariable UUID id,@AuthenticationPrincipal Jwt jwt){
+        requireRole(jwt,"DOCTOR");return treatmentPlans.getByRecord(id,actor(jwt));
     }
 
     @PostMapping("/treatment-plans/{planId}/items") @ResponseStatus(HttpStatus.CREATED)

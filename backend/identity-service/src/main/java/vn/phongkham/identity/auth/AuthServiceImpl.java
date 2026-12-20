@@ -14,11 +14,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import vn.phongkham.common.ApiException;
+import vn.phongkham.common.RolePolicy;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Instant;
+import java.time.Duration;
 import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.List;
@@ -62,13 +64,25 @@ public class AuthServiceImpl implements AuthService {
             Map<String, Object> user = rows.getFirst();
             UUID userId = (UUID) user.get("id");
             Instant lockedUntil = user.get("locked_until") == null ? null : ((java.sql.Timestamp) user.get("locked_until")).toInstant();
-            if (!"ACTIVE".equals(user.get("status")) || (lockedUntil != null && lockedUntil.isAfter(Instant.now()))
-                    || !passwordEncoder.matches(request.password(), (String) user.get("password_hash"))) {
+            if (!"ACTIVE".equals(user.get("status"))) {
+                return Outcome.failure(new ApiException(HttpStatus.FORBIDDEN, "ACCOUNT_DISABLED",
+                        "Tài khoản đã bị đình chỉ hoặc vô hiệu hóa. Vui lòng liên hệ quản trị viên."));
+            }
+            if (lockedUntil != null && lockedUntil.isAfter(Instant.now())) {
+                return Outcome.failure(temporarilyLocked(lockedUntil));
+            }
+            if (!passwordEncoder.matches(request.password(), (String) user.get("password_hash"))) {
                 dao.recordFailedLogin(userId);
+                var updatedUser = dao.findUserForLogin(request.email()).getFirst();
+                var updatedLock = (java.sql.Timestamp) updatedUser.get("locked_until");
+                if (updatedLock != null && updatedLock.toInstant().isAfter(Instant.now())) {
+                    return Outcome.failure(temporarilyLocked(updatedLock.toInstant()));
+                }
                 return Outcome.failure(invalidCredentials());
             }
-            dao.recordSuccessfulLogin(userId);
             List<String> roles = dao.findRoles(userId);
+            if(!RolePolicy.isValid(roles))return Outcome.failure(invalidRoleSet());
+            dao.recordSuccessfulLogin(userId);
             return Outcome.success(createSession(userId, (String) user.get("full_name"), roles, UUID.randomUUID()));
         });
         return unwrap(outcome);
@@ -95,6 +109,10 @@ public class AuthServiceImpl implements AuthService {
                 return Outcome.failure(invalidCredentials());
             }
             List<String> roles = dao.findCurrentRoles(token.userId());
+            if(!RolePolicy.isValid(roles)){
+                dao.revokeFamily(token.familyId());
+                return Outcome.failure(invalidRoleSet());
+            }
             return Outcome.success(createSession(token.userId(), (String) user.get("full_name"), roles, token.familyId()));
         });
         return unwrap(outcome);
@@ -127,8 +145,16 @@ public class AuthServiceImpl implements AuthService {
     private ApiException invalidCredentials() {
         return new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "Email hoặc mật khẩu không đúng.");
     }
+    private ApiException temporarilyLocked(Instant lockedUntil) {
+        long minutes = Math.max(1, (Duration.between(Instant.now(), lockedUntil).getSeconds() + 59) / 60);
+        return new ApiException(HttpStatus.LOCKED, "ACCOUNT_TEMPORARILY_LOCKED",
+                "Tài khoản tạm khóa do đăng nhập sai nhiều lần. Vui lòng thử lại sau " + minutes + " phút.");
+    }
     private ApiException invalidRefresh() {
         return new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_REFRESH_TOKEN", "Phiên đăng nhập hết hạn hoặc không hợp lệ.");
+    }
+    private ApiException invalidRoleSet(){
+        return new ApiException(HttpStatus.UNAUTHORIZED,"INVALID_ACCOUNT_ROLE_SET","Tài khoản có tập vai trò không hợp lệ. Vui lòng liên hệ quản trị viên để được xử lý.");
     }
     private static byte[] sha256(String input) {
         try { return MessageDigest.getInstance("SHA-256").digest(input.getBytes(StandardCharsets.UTF_8)); }

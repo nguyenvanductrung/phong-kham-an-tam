@@ -55,6 +55,7 @@ public class PatientController {
             if (!patients.isLinkedTo(id, UUID.fromString(jwt.getSubject()))) throw forbidden();
             return patients.findDetail(id);
         }
+        if (roles.stream().anyMatch(ADMIN::contains)) return patients.findSummary(id);
         if (roles.contains("DOCTOR")) {
             if (!patients.hasDoctorGrant(id, UUID.fromString(jwt.getSubject()))) throw forbidden();
             return patients.findDetail(id);
@@ -63,7 +64,6 @@ public class PatientController {
             if (!patients.hasDoctorGrant(id, UUID.fromString(jwt.getSubject()))) throw forbidden();
             return patients.findSummary(id);
         }
-        if (roles.stream().anyMatch(ADMIN::contains)) return patients.findSummary(id);
         throw forbidden();
     }
 
@@ -109,6 +109,14 @@ public class PatientController {
         requireAny(jwt,Set.of("SUPER_ADMIN","CLINIC_MANAGER"));identity.requirePatientAccount(body.userId(),jwt.getTokenValue());
         Object trace=request.getAttribute(CorrelationIdFilter.HEADER);
         return patients.linkAccount(id,body.userId(),UUID.fromString(jwt.getSubject()),trace==null?UUID.randomUUID().toString():trace.toString());
+    }
+
+    @PutMapping("/{id}/account-link")
+    public PatientModels.AccountLink transferAccountLink(@PathVariable UUID id,@Valid @RequestBody PatientModels.TransferAccountLinkRequest body,
+                                                          @AuthenticationPrincipal Jwt jwt,HttpServletRequest request){
+        requireAny(jwt,Set.of("SUPER_ADMIN"));identity.requirePatientAccount(body.newUserId(),jwt.getTokenValue());
+        Object trace=request.getAttribute(CorrelationIdFilter.HEADER);
+        return patients.transferAccountLink(id,body.expectedUserId(),body.newUserId(),UUID.fromString(jwt.getSubject()),trace==null?UUID.randomUUID().toString():trace.toString());
     }
 
     private static Set<String> roleSet(Jwt jwt) {
