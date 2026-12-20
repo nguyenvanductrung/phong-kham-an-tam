@@ -6,6 +6,9 @@
 
 ## Mục tiêu và chức năng
 
+- Thống kê lịch hẹn cho quản lý tại `/statistics`, lọc theo bác sĩ và khoảng thời gian tối đa 366 ngày theo giờ Việt Nam, có thể xuất CSV.
+- Giao diện sáng/tối và chủ đề Noel, Tết Dương lịch, Tết Nguyên đán. Người dùng có thể đổi giao diện và trình duyệt ghi nhớ lựa chọn.
+
 - Quản lý tài khoản và quyền theo vai trò: lễ tân, bác sĩ, bệnh nhân, quản lý.
 - Tạo, sửa và tìm kiếm hồ sơ hành chính bệnh nhân; xóa hồ sơ chưa sử dụng, lưu trữ/khôi phục và liên kết hồ sơ với tài khoản.
 - Đặt, xác nhận, tiếp đón, đổi và hủy lịch; kiểm tra lịch bác sĩ, ghế, ngày nghỉ và lịch đóng cửa.

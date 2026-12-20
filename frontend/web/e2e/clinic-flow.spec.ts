@@ -229,6 +229,47 @@ test("staff can edit, archive, restore and delete an unused patient record", asy
   await expect(page.getByRole("row").filter({ hasText: updatedName })).toHaveCount(0);
 });
 
+test("only managers can open statistics, filter valid dates and export CSV", async ({ page }) => {
+  await signIn(page, receptionist, demoPassword);
+  await page.goto("/statistics");
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.getByRole("link", { name: "Thống kê", exact: true })).toHaveCount(0);
+  await signOut(page);
+
+  await signIn(page, manager, demoPassword);
+  await expect(page.getByRole("heading", { name: /Xin chào|Chào buổi/ })).toBeVisible();
+  await page.getByRole("button", { name: "Chuyển sang chế độ tối" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-scheme", "dark");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-scheme", "dark");
+  await page.getByRole("button", { name: "Chuyển sang chế độ sáng" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-scheme", "light");
+
+  await page.getByLabel("Giao diện sự kiện").selectOption("tet");
+  await expect(page.locator("[data-event-theme=tet]")).toHaveCount(1);
+  await page.getByLabel("Giao diện sự kiện").selectOption("default");
+  await expect(page.locator("[data-event-theme]")).toHaveCount(0);
+
+  await page.goto("/statistics?period=custom&from=0001-01-01&to=" + clinicDate(0));
+  await expect(page.getByRole("alert").filter({ hasText: "tối đa 366 ngày" })).toBeVisible();
+  await page.getByRole("link", { name: "Xem 7 ngày gần nhất" }).click();
+  await expect(page.getByRole("heading", { name: "Thống kê phòng khám" })).toBeVisible();
+
+  await page.getByRole("button", { name: /Khoảng thời gian/ }).click();
+  const datePicker = page.getByRole("dialog", { name: "Chọn khoảng thời gian" });
+  await datePicker.getByRole("button", { name: "Hôm nay", exact: true }).click();
+  await datePicker.getByRole("button", { name: "Áp dụng" }).click();
+  await expect(page).toHaveURL(/period=1/);
+  await page.getByLabel("Bác sĩ", { exact: true }).selectOption({ index: 1 });
+  await page.getByRole("button", { name: "Lọc", exact: true }).click();
+  await expect(page).toHaveURL(/doctor=[0-9a-f-]+/);
+  await expect(page.getByRole("heading", { name: "Thống kê phòng khám" })).toBeVisible();
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Xuất CSV" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/^AnTam-.*\.csv$/);
+});
+
 async function signOut(page: Page) {
   await page.getByRole("button", { name: "Đăng xuất", exact: true }).first().click();
   await expect(page).toHaveURL(/\/login$/);
