@@ -122,18 +122,18 @@ body:has(> .event-decor) header:has(+ .workspace-grid) {
 /* Logo accessories and snow caps never participate in layout. */
 body:has(> [data-event-theme="christmas"]) { --hat:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2284%22%20height%3D%2260%22%20viewBox%3D%220%200%2084%2060%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22red%22%20x2%3D%22.9%22%20y2%3D%22.6%22%3E%3Cstop%20stop-color%3D%22%23ff6660%22%2F%3E%3Cstop%20offset%3D%22.57%22%20stop-color%3D%22%23ed2935%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%239c1029%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%0A%3Cg%20transform%3D%22rotate(-14%2041%2046)%22%3E%0A%3Cpath%20d%3D%22M15%2028%20Q13%204%2033%204%20Q48%203%2070%2041%20L21%2042%20Q29%2026%2027%2017Z%22%20fill%3D%22url(%23red)%22%20stroke%3D%22%239e1832%22%20stroke-width%3D%221.6%22%2F%3E%0A%3Cpath%20d%3D%22M27%2017%20Q37%209%2047%2013%20Q31%2010%2028%2031Z%22%20fill%3D%22%23ab102a%22%2F%3E%0A%3Cpath%20d%3D%22M34%207%20Q49%209%2057%2028%20Q44%2013%2034%2012%22%20fill%3D%22%23ff8773%22%2F%3E%0A%3Cpath%20d%3D%22M19%2039%20Q20%2034%2027%2035%20Q32%2031%2039%2034%20Q46%2031%2051%2034%20Q59%2032%2063%2035%20Q75%2033%2074%2044%20Q75%2054%2067%2052%20Q41%2047%2023%2053%20Q14%2053%2019%2039%22%20fill%3D%22%23d8e7fa%22%2F%3E%0A%3Cpath%20d%3D%22M18%2042%20Q17%2034%2026%2035%20Q31%2031%2039%2034%20Q44%2030%2051%2034%20Q59%2032%2064%2035%20Q72%2033%2074%2041%20Q75%2049%2067%2048%20Q43%2044%2024%2049%20Q16%2050%2018%2042%22%20fill%3D%22%23fffdf6%22%2F%3E%0A%3Ccircle%20cx%3D%2214%22%20cy%3D%2229%22%20r%3D%2210%22%20fill%3D%22%23d6e6fb%22%2F%3E%3Ccircle%20cx%3D%2213%22%20cy%3D%2227%22%20r%3D%229%22%20fill%3D%22%23fffdf7%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") }
 body:has(> [data-event-theme="tet"]) { --hat:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2284%22%20height%3D%2260%22%20viewBox%3D%220%200%2084%2060%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22silk%22%3E%3Cstop%20stop-color%3D%22%238c0926%22%2F%3E%3Cstop%20offset%3D%22.45%22%20stop-color%3D%22%23fa3230%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23a90720%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%0A%3Cg%20transform%3D%22rotate(0%2042%2044)%22%3E%0A%3Cpath%20d%3D%22M8%2045Q3%2012%2021%2011Q41%202%2063%2011Q80%2016%2075%2044Q74%2054%2065%2051Q41%2044%2017%2051Q10%2053%208%2045%22%20fill%3D%22url(%23silk)%22%20stroke%3D%22%23ffcf65%22%20stroke-width%3D%222%22%2F%3E%0A%3Cpath%20d%3D%22M10%2023Q40%209%2074%2023M8%2032Q35%2021%2075%2024M8%2039Q34%2028%2076%2032M9%2046Q32%2034%2076%2040%22%20stroke%3D%22%23ffb544%22%20stroke-width%3D%222%22%20fill%3D%22none%22%2F%3E%0A%3Cpath%20d%3D%22M10%2023Q36%2037%2074%2042M9%2031Q26%2041%2042%2045%22%20stroke%3D%22%23ffcf65%22%20stroke-width%3D%222%22%20fill%3D%22none%22%2F%3E%0A%3Ccircle%20cx%3D%2242%22%20cy%3D%2231%22%20r%3D%2214%22%20fill%3D%22%23aa0b20%22%20stroke%3D%22%23ffd366%22%20stroke-width%3D%222%22%2F%3E%0A%3Cellipse%20cx%3D%2242%22%20cy%3D%2225%22%20rx%3D%224%22%20ry%3D%225.4%22%20transform%3D%22rotate(0%2042%2031)%22%20fill%3D%22%23ffdf67%22%2F%3E%3Cellipse%20cx%3D%2242%22%20cy%3D%2225%22%20rx%3D%224%22%20ry%3D%225.4%22%20transform%3D%22rotate(72%2042%2031)%22%20fill%3D%22%23ffdf67%22%2F%3E%3Cellipse%20cx%3D%2242%22%20cy%3D%2225%22%20rx%3D%224%22%20ry%3D%225.4%22%20transform%3D%22rotate(144%2042%2031)%22%20fill%3D%22%23ffdf67%22%2F%3E%3Cellipse%20cx%3D%2242%22%20cy%3D%2225%22%20rx%3D%224%22%20ry%3D%225.4%22%20transform%3D%22rotate(216%2042%2031)%22%20fill%3D%22%23ffdf67%22%2F%3E%3Cellipse%20cx%3D%2242%22%20cy%3D%2225%22%20rx%3D%224%22%20ry%3D%225.4%22%20transform%3D%22rotate(288%2042%2031)%22%20fill%3D%22%23ffdf67%22%2F%3E%3Ccircle%20cx%3D%2242%22%20cy%3D%2231%22%20r%3D%223.5%22%20fill%3D%22%23fb7b1a%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") }
-body:has(> .event-decor) header nav a[href="/"] > span:first-child {position:relative}
+body:has(> .event-decor) header nav a[href="/"] > span:first-child:not(.brand-lockup) {position:relative}
 body:has(> .event-decor) :is(
   main:has(input[autocomplete="current-password"]) div.relative:has(> svg.lucide-activity),
   aside:has(nav[aria-label="Điều hướng chính"]) div.relative:has(> svg.lucide-activity),
-  header nav a[href="/"] > span:first-child
+  header nav a[href="/"] > span:first-child:not(.brand-lockup)
 )::after {
   content:""; pointer-events:none; position:absolute; z-index:2;
   width:117%; height:84%; top:-59%; left:var(--logo-hat-x,-27%);
   background:var(--hat) center / contain no-repeat;
   filter:drop-shadow(0 2px 2px #180a142b);
 }
-body:has(> .event-decor) header nav a[href="/"] > span:first-child::after {
+body:has(> .event-decor) header nav a[href="/"] > span:first-child:not(.brand-lockup)::after {
   width:90%; height:65%; top:-36%; left:var(--header-hat-x,-12%);
 }
 .event-sky {position:fixed;inset:0;width:100%;height:100%;z-index:18;pointer-events:none;user-select:none}
@@ -176,15 +176,15 @@ body:has(> [data-event-theme="new-year"]) {
 body:has(> [data-event-theme="new-year"]) :is(
   main:has(input[autocomplete="current-password"]) div.relative:has(> svg.lucide-activity),
   aside:has(nav[aria-label="Điều hướng chính"]) div.relative:has(> svg.lucide-activity),
-  header nav a[href="/"] > span:first-child
+  header nav a[href="/"] > span:first-child:not(.brand-lockup)
 )::after {
   width:76%;height:80%;left:-4%;top:-60%;
 }
-body:has(> [data-event-theme="new-year"]) header nav a[href="/"] > span:first-child::after {
+body:has(> [data-event-theme="new-year"]) header nav a[href="/"] > span:first-child:not(.brand-lockup)::after {
   width:53%;height:56%;left:1%;top:-33%;
 }
 @media (prefers-reduced-motion:no-preference){
-  body:has(> [data-event-theme="new-year"]) :is(main:has(input[autocomplete="current-password"]) div.relative:has(> svg.lucide-activity),aside:has(nav[aria-label="Điều hướng chính"]) div.relative:has(> svg.lucide-activity),header nav a[href="/"] > span:first-child)::after {
+  body:has(> [data-event-theme="new-year"]) :is(main:has(input[autocomplete="current-password"]) div.relative:has(> svg.lucide-activity),aside:has(nav[aria-label="Điều hướng chính"]) div.relative:has(> svg.lucide-activity),header nav a[href="/"] > span:first-child:not(.brand-lockup))::after {
     animation:party-sheen 4s ease-in-out infinite;
   }
   @keyframes party-sheen {
@@ -416,6 +416,36 @@ body:has(> .event-decor) aside:has(> nav[aria-label="Điều hướng chính"]) 
 body:has(> .event-decor) aside:has(> nav[aria-label="Điều hướng chính"]) > * {
   flex-shrink:0;
 }
+body:has(> .event-decor) header nav a[href="/"] > .brand-lockup::after {
+  content:none;
+}
+body:has(> [data-event-theme="christmas"]) .brand-mark {
+  --festive-hat: url("/seasonal/christmas.webp");
+  --hat-w: 117%; --hat-h: 80%; --hat-x: -23%; --hat-y: -43%;
+}
+body:has(> [data-event-theme="new-year"]) .brand-mark {
+  --festive-hat: url("/seasonal/new-year.webp");
+  --hat-w: 90%; --hat-h: 66%; --hat-x: -4%; --hat-y: -46%;
+}
+body:has(> [data-event-theme="tet"]) .brand-mark {
+  --festive-hat: url("/seasonal/tet.webp");
+  --hat-w: 102%; --hat-h: 69%; --hat-x: -1%; --hat-y: -48%;
+}
+body:has(> :is([data-event-theme="christmas"], [data-event-theme="new-year"], [data-event-theme="tet"])) .brand-mark::after {
+  content: "";
+  position: absolute;
+  inset: var(--hat-y) auto auto var(--hat-x);
+  width: var(--hat-w);
+  height: var(--hat-h);
+  background: var(--festive-hat) center / 100% 100% no-repeat;
+  filter: drop-shadow(0 1px 1px #102e2540);
+  pointer-events: none;
+  z-index: 2;
+}
+body:has(> .event-decor) .brand-lockup-compact .brand-mark::after {
+  transform: translateY(2px) scale(.87, .75);
+  transform-origin: 50% 88%;
+}
 @media (min-width:64rem) {
   body:has(> .event-decor) aside:has(> nav[aria-label="Điều hướng chính"]) {
     position:sticky;
@@ -452,4 +482,35 @@ body:has(> .event-decor) .workspace-grid:has(.reception-tip) :is([class~="bg-[#e
 }
 body:has(> .event-decor) .workspace-grid:has(.reception-tip) aside a:hover {
   background-color:color-mix(in srgb,var(--teal-soft) 48%,var(--paper));
+}
+
+
+/* An Tam: match seasonal controls to their current theme. */
+body:has(> [data-event-theme="christmas"]):has(main input[autocomplete="current-password"]) > .event-decor,
+body:has(> [data-event-theme="christmas"]):has(main input[autocomplete="current-password"]) .event-theme-picker {
+  --event-accent: var(--teal);
+}
+body:has(> [data-event-theme]) .workspace-theme-picker select {
+  background-color: color-mix(in srgb, var(--nav) 90%, white);
+  color: white;
+}
+
+/* The original main-doan header uses an Activity icon instead of BrandMark. */
+body:has(> [data-event-theme="christmas"]) { --hat: url("/seasonal/christmas.webp"); }
+body:has(> [data-event-theme="tet"]) { --hat: url("/seasonal/tet.webp"); }
+body:has(> [data-event-theme="new-year"]) { --hat: url("/seasonal/new-year.webp"); }
+body:has(> .event-decor) :is(
+  main:has(input[autocomplete="current-password"]) div.relative:has(> svg.lucide-activity),
+  aside:has(nav[aria-label="Điều hướng chính"]) div.relative:has(> svg.lucide-activity),
+  header nav a[href="/"] > span:first-child:not(.brand-lockup)
+)::after {
+  width: 94%;
+  height: 65%;
+  top: -43%;
+  left: 3%;
+  background: var(--hat) center / contain no-repeat;
+}
+body:has(> .event-decor) header nav a[href="/"] > span:first-child:not(.brand-lockup)::after {
+  transform: scale(.8);
+  transform-origin: bottom;
 }

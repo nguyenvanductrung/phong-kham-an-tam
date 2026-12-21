@@ -205,3 +205,9 @@ Lệnh khởi động tạo cấu hình riêng trên từng máy, dựng các d�
 - Chọn từ 01/01/2026 đến 17/12/2026 để xem toàn bộ 6.280 lịch mẫu, gồm 5.484 hoàn thành, 529 hủy, 255 vắng mặt, 7 đã đến, 3 đã xác nhận và 2 đã đặt.
 - Có 3.934 hồ sơ gồm cả tài khoản bệnh nhân demo, 6 bác sĩ, 6 ghế và 12 dịch vụ. Các lịch bổ sung dùng dữ liệu giả lập. Không chia sẻ tệp .env, thông tin đăng nhập hoặc bản sao dữ liệu riêng.
 - Nếu nạp lịch thất bại sau khi tạo hồ sơ mẫu, sửa nguyên nhân và chạy lại cùng lệnh. Các hồ sơ mẫu được nhận diện theo ID.
+
+## Giao diện sự kiện
+
+Chọn chế độ tự động, mặc định, Noel, Tết Dương lịch hoặc Tết Nguyên đán. Trình duyệt lưu lựa chọn trên thiết bị. Khi bật chế độ giảm chuyển động, hiệu ứng rơi sẽ ẩn.
+
+Nếu hệ thống đang chạy, giữ nguyên tên dự án và tệp môi trường trong lệnh Docker Compose. Dùng `up -d --build --no-deps --wait web` để cập nhật riêng giao diện.
