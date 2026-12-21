@@ -1,6 +1,7 @@
 "use client";
 
 import { Appearance } from "./appearance";
+import { EventThemePicker } from "./event-decor";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
@@ -39,7 +40,7 @@ export function AppShell({session,children}:{session:SessionView;children:React.
   const current=nav.find(item=>pathname===item.href||pathname.startsWith(`${item.href}/`));
   const initials=session.fullName.split(/\s+/).slice(-2).map(part=>part[0]).join("").toUpperCase();
   async function logout(){await fetch("/api/auth/logout",{method:"POST",headers:{"x-csrf-token":session.csrfToken}}).catch(()=>undefined);await queryClient.cancelQueries();queryClient.clear();router.replace("/login");router.refresh();}
-  const sidebar=<aside className="flex h-full flex-col border-r border-white/10 bg-[var(--nav)] text-white">
+  const sidebar=<aside className="flex h-full min-h-0 flex-col overflow-y-auto border-r border-white/10 bg-[var(--nav)] text-white">
     <div className="flex h-[78px] items-center gap-3 px-6">
       <div className="relative flex size-10 items-center justify-center rounded-[15px] bg-[#dceee5] text-[var(--teal-dark)]"><Activity size={21}/><span className="absolute -bottom-1 -right-1 size-2.5 rounded-full border-2 border-[var(--nav)] bg-[var(--coral)]"/></div>
       <div><p className="text-sm font-bold tracking-[.12em]">AN TÂM</p><p className="mt-0.5 text-[10px] font-semibold tracking-[.16em] text-white/60">NHA KHOA</p></div>
@@ -53,6 +54,10 @@ export function AppShell({session,children}:{session:SessionView;children:React.
       {nav.map(({href,label,icon:Icon})=>{const active=pathname===href||pathname.startsWith(`${href}/`);return <Link key={href} href={href} prefetch={false} onClick={()=>setMobileOpen(false)} className={cn("focus-ring flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-[13px] font-semibold transition",active?"bg-white text-[#17343a] shadow-sm":"text-white/65 hover:bg-white/8 hover:text-white")} aria-current={active?"page":undefined}><Icon size={17} strokeWidth={1.8}/><span>{label}</span>{active?<ChevronRight className="ml-auto" size={15}/>:null}</Link>})}
     </nav>
     {!isPatient&&session.roles.some(role=>["SUPER_ADMIN","CLINIC_MANAGER"].includes(role))?<div className="mt-auto px-3 pb-3"><div className="mb-3 border-t border-white/10"/><Link href="/catalog" prefetch={false} className="focus-ring flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-xs font-semibold text-white/65 hover:bg-white/8 hover:text-white"><Settings2 size={16}/>Cấu hình</Link></div>:<div className="mt-auto px-5 pb-4 pt-8"><div className="rounded-2xl border border-white/8 bg-white/[.055] p-3.5"><div className="flex size-8 items-center justify-center rounded-xl bg-white/10 text-[#a7ded0]"><ShieldCheck size={16}/></div><p className="mt-3 text-xs font-semibold">Thông tin được bảo vệ</p><p className="mt-1 text-[11px] leading-5 text-white/65">Chỉ người được phân quyền mới xem được hồ sơ.</p></div></div>}
+    <details className="mx-3 mb-2 rounded-xl px-3 text-sm text-white/80">
+      <summary className="cursor-pointer py-3 font-semibold">Tùy chọn giao diện</summary>
+      <EventThemePicker/>
+    </details>
     <button onClick={logout} className="focus-ring mx-3 mb-2 flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-xs font-semibold text-white/65 transition hover:bg-white/8 hover:text-white"><LogOut size={16}/>Đăng xuất</button>
     <div className="border-t border-white/10 px-4 py-3 text-[11px] text-white/45">© 2026 Nha khoa An Tâm</div>
   </aside>;

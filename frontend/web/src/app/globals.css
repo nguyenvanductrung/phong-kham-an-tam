@@ -244,3 +244,14 @@ main:has(input[autocomplete="current-password"]) > section:last-child { padding-
     & :is([class~="bg-[#fff4e5]"],[class~="bg-[#fff4e8]"],[class~="bg-[#fff5ed]"],[class~="bg-[#f7edda]"]) { background-color: #403020; }
   }
 }
+
+.workspace-theme-picker { display: grid; gap: 6px; padding-bottom: 8px; font-size: 12px; }
+.workspace-theme-picker svg { display: none; }
+.workspace-theme-picker select {
+  min-height: 40px;
+  border: 1px solid #ffffff40;
+  border-radius: 10px;
+  padding: 6px 8px;
+  background: #23464a;
+  color: white;
+}
